@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TH12 轉向系統學習台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  TH12 轉向系統學習台：合併自兩份單檔頁面
+    分頁 1「轉向幾何教材」 = steering-interactive/index.html（俯視阿克曼、草圖尺寸表、2D bump steer、畫草圖步驟）
+    分頁 2「Bump Steer 3D 動態台」 = steering-dynamic/index.html（3D 雙 A 臂角落、記錄紙、設計參數輸入、硬點表、CSV/JSON）
+  兩頁的 CSS 分別限定在 #pg-learn / #pg-dyn 之下，JS 各自包在獨立的作用域裡；
+  動態台中與教材重複的 id（bReset、oAck、oCam、oToe、sRack、sTr、vRack、vTr）改名為 dy 開頭。
+-->
+<style>
+
+:root{color-scheme:light dark;--tabh:52px;--s-bg:light-dark(#ffffff,#12161b);--s-ink:light-dark(#14181d,#e8edf2);--s-quiet:light-dark(#5b6570,#9aa6b2);--s-rule:light-dark(#dde2e7,#2b333c);--s-acc:light-dark(#1f5fd6,#6aa1ff);--s-acc2:light-dark(#c2185b,#ff5c97)}
+html{scroll-padding-top:calc(var(--tabh) + 64px)}
+body{margin:0;background:var(--s-bg);color:var(--s-ink);font:16px/1.6 "IBM Plex Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.shell{position:sticky;top:0;z-index:20;height:var(--tabh);display:flex;align-items:center;gap:12px;padding:0 max(4vw,16px);background:color-mix(in srgb,var(--s-bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--s-rule)}
+.shell .brand{font-weight:700;font-size:15px;white-space:nowrap;color:var(--s-ink)}
+.shell [role=tablist]{display:flex;gap:4px;height:100%;overflow-x:auto;margin-left:auto}
+.shell [role=tab]{font:inherit;font-size:15px;background:none;border:0;border-bottom:3px solid transparent;color:var(--s-quiet);padding:0 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+.shell [role=tab]:hover{color:var(--s-ink)}
+.shell [role=tab][aria-selected=true]{color:var(--s-ink);font-weight:600;border-bottom-color:var(--s-acc)}
+.shell [role=tab][data-p=pg-dyn][aria-selected=true]{border-bottom-color:var(--s-acc2)}
+.shell [role=tab]:focus-visible{outline:3px solid var(--s-acc);outline-offset:-3px}
+@media(max-width:600px){.shell .brand{display:none}.shell [role=tablist]{margin-left:0;width:100%}.shell [role=tab]{flex:1;padding:0 6px;font-size:14px}}
+@media(min-width:900px){#pg-learn nav.scroll{z-index:15}}
+
+*{box-sizing:border-box;min-width:0}
+*{scroll-behavior:auto}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+/* ===== 分頁 1：轉向幾何教材 ===== */
+#pg-learn{--bg:light-dark(#ffffff,#12161b);--panel:light-dark(#f4f6f8,#1a2027);--ink:light-dark(#14181d,#e8edf2);--quiet:light-dark(#5b6570,#9aa6b2);--rule:light-dark(#dde2e7,#2b333c);--grid:light-dark(#eef1f4,#1d242b);--blue:light-dark(#1f5fd6,#6aa1ff);--green:light-dark(#178a52,#4cc98a);--orange:light-dark(#d9480f,#ff8a4c);--grey:light-dark(#9aa3ad,#5d6874);--hi:light-dark(#fff1c2,#4a3b10)}
+#pg-learn{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans","Noto Sans TC",system-ui,sans-serif}
+#pg-learn .band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+#pg-learn .wrap{max-width:1240px;margin:0 auto}
+#pg-learn h1{font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+#pg-learn h2{font-size:clamp(24px,2.6vw,32px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+#pg-learn h3{font-size:18px;margin:22px 0 6px}
+#pg-learn p{margin:0 0 12px;max-width:72ch}
+#pg-learn .lead{color:var(--quiet);font-size:17px}
+#pg-learn nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+#pg-learn nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border:1px solid var(--rule);border-radius:999px;font-size:15px}
+#pg-learn nav.scroll a:hover{border-color:var(--blue)}
+@media(min-width:900px){#pg-learn nav.scroll{position:sticky;top:var(--tabh);z-index:5}}
+#pg-learn .sim{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){#pg-learn .sim{grid-template-columns:minmax(0,1fr)}}
+#pg-learn .fig{position:relative;min-height:360px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);overflow:hidden}
+#pg-learn .fig.tall{min-height:0}
+#pg-learn #topFig{aspect-ratio:1520/600}
+#pg-learn #frontFig{aspect-ratio:820/520}
+#pg-learn .fig.small{min-height:280px}
+#pg-learn .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#pg-learn .panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+#pg-learn .ctl{margin-bottom:14px}
+#pg-learn .ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+#pg-learn .ctl label b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pg-learn .ctl small{display:block;color:var(--quiet);font-size:13px;line-height:1.4}
+#pg-learn input[type=range]{width:100%;height:44px;accent-color:var(--orange);margin:0}
+#pg-learn input[type=range]:focus-visible,#pg-learn button:focus-visible,#pg-learn select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#pg-learn .btns{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+#pg-learn button,#pg-learn select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+#pg-learn button:hover{border-color:var(--blue)}
+#pg-learn button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#pg-learn .read{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:4px}
+#pg-learn .read div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+#pg-learn .read span{display:block;font-size:13px;color:var(--quiet)}
+#pg-learn .read b{font-size:clamp(20px,2.2vw,26px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#pg-learn .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
+#pg-learn .chips button{min-height:36px;font-size:14px;padding:0 10px}
+#pg-learn .card{border-left:4px solid var(--blue);background:var(--panel);border-radius:0 10px 10px 0;padding:14px 16px;margin-top:10px}
+#pg-learn .card h4{margin:0 0 6px;font-size:18px}
+#pg-learn .card dl{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;margin:0}
+#pg-learn .card dt{color:var(--quiet);font-size:14px}
+#pg-learn .card dd{margin:0}
+#pg-learn .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:860px){#pg-learn .two{grid-template-columns:minmax(0,1fr)}}
+#pg-learn .cap{font-size:13px;color:var(--quiet);margin-top:6px}
+#pg-learn .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--quiet);margin:8px 0 0}
+#pg-learn .legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#pg-learn .scroll{overflow-x:auto}
+#pg-learn table{border-collapse:collapse;width:100%;font-size:15px}
+#pg-learn th,#pg-learn td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+#pg-learn th{font-size:14px;color:var(--quiet);font-weight:600}
+#pg-learn td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+#pg-learn .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;white-space:nowrap}
+#pg-learn .tag.d{background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange)}
+#pg-learn .tag.r{background:color-mix(in srgb,var(--grey) 25%,transparent);color:var(--quiet)}
+#pg-learn .tag.f{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+#pg-learn .note{font-size:14px;color:var(--quiet)}
+#pg-learn ol.steps li{margin-bottom:8px}
+#pg-learn .alt{background:var(--panel)}
+#pg-learn svg text{font-family:"IBM Plex Sans","Noto Sans TC",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(max-width:600px){#pg-learn table{font-size:13px}
+#pg-learn .stack thead{display:none}
+#pg-learn .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}
+#pg-learn .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}
+#pg-learn .stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--quiet);font-size:12px}
+#pg-learn .stack td:empty{display:none}
+#pg-learn .card dl{grid-template-columns:minmax(0,1fr)}}
+/* ===== 分頁 2：Bump Steer 3D 動態台 ===== */
+#pg-dyn{--bg:light-dark(#ffffff,#15191e);--ink:light-dark(#17212b,#e6ebf0);--quiet:light-dark(#56616d,#9ba7b3);--rule:light-dark(#d9dee3,#2c343d);--panel:light-dark(#f3f5f7,#1c2128);--tie:light-dark(#c2185b,#ff5c97);--arm:light-dark(#2457b5,#6f9dff);--axis:light-dark(#0f7d55,#3ccf92);--road:light-dark(#9a6b2a,#d6a35a);--steel:light-dark(#7b8794,#6d7986);--tyre:light-dark(#2b3138,#3a424c);--rim:light-dark(#c9d0d7,#8994a0);--paper:light-dark(#f4f7f1,#182019);--pgrid:light-dark(#d3ddcc,#2a3a2c)}
+#pg-dyn{background:var(--bg);color:var(--ink);font:16px/1.6 "Barlow","Noto Sans TC",system-ui,sans-serif}
+#pg-dyn .band{padding-block:clamp(20px,3vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+#pg-dyn .wrap{max-width:1320px;margin:0 auto}
+#pg-dyn h1,#pg-dyn h2,#pg-dyn h3,#pg-dyn .num{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif}
+#pg-dyn h1{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+#pg-dyn h2{font-size:clamp(23px,2.4vw,30px);line-height:1.15;margin:0 0 8px;font-weight:600}
+#pg-dyn h3{font-size:19px;line-height:1.25;margin:0 0 4px;font-weight:600}
+#pg-dyn p{margin:0 0 10px;max-width:70ch}
+#pg-dyn .lead{color:var(--quiet);font-size:17px}
+#pg-dyn code{font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+#pg-dyn .rig{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;margin-top:14px}
+@media(max-width:980px){#pg-dyn .rig{grid-template-columns:minmax(0,1fr)}}
+#pg-dyn .fig{position:relative;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--bg)}
+#pg-dyn .fig>svg,#pg-dyn .fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#pg-dyn #view{height:clamp(300px,min(56vh,82vw),560px);touch-action:none;cursor:grab}
+#pg-dyn #view.drag{cursor:grabbing}
+#pg-dyn #strip{height:200px;margin-top:10px;background:var(--paper)}
+#pg-dyn .views{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+#pg-dyn .views button{min-height:34px;font-size:14px;padding:0 10px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+#pg-dyn .hint{position:absolute;right:12px;bottom:8px;font-size:13px;color:var(--quiet);z-index:2;pointer-events:none}
+#pg-dyn .panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+#pg-dyn .big{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:10px;margin-bottom:10px}
+#pg-dyn .big span{color:var(--quiet);font-size:15px}
+#pg-dyn .big b{font-family:"Barlow Semi Condensed",sans-serif;font-size:clamp(34px,4vw,48px);line-height:1;color:var(--tie);font-variant-numeric:tabular-nums;white-space:nowrap}
+#pg-dyn .read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-bottom:12px}
+#pg-dyn .read div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--rule);padding:3px 0;font-size:15px}
+#pg-dyn .read span{color:var(--quiet)}
+#pg-dyn .read b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:980px){#pg-dyn .sticky{position:sticky;top:calc(var(--tabh) + env(safe-area-inset-top,0px));z-index:6;background:var(--panel);margin:-14px -16px 10px;padding:10px 16px;border-radius:12px 12px 0 0}}
+#pg-dyn .ctl{margin-bottom:8px}
+#pg-dyn .ctl label{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+#pg-dyn .ctl label b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+#pg-dyn .ctl small{display:block;color:var(--quiet);font-size:13px;line-height:1.4}
+#pg-dyn input[type=range]{width:100%;height:36px;accent-color:var(--tie);margin:0}
+#pg-dyn fieldset{border:0;border-top:1px solid var(--rule);margin:10px 0 0;padding:10px 0 0}
+#pg-dyn legend{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-weight:600;font-size:17px;padding:0 8px 0 0}
+#pg-dyn .btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#pg-dyn button,#pg-dyn select,#pg-dyn input[type=number]{font:inherit;font-size:15px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+#pg-dyn button{cursor:pointer}
+#pg-dyn button:hover{border-color:var(--ink)}
+#pg-dyn button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#pg-dyn button.go{border-color:var(--tie);color:var(--tie);font-weight:600}
+#pg-dyn :focus-visible{outline:3px solid var(--arm);outline-offset:2px}
+#pg-dyn .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#pg-dyn .row2 input,#pg-dyn .row2 select{width:100%}
+#pg-dyn .msg{font-size:14px;color:var(--quiet);min-height:1.4em;margin:4px 0 0}
+#pg-dyn .msg.err{color:var(--tie);font-weight:600}
+#pg-dyn .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 26px}
+@media(max-width:760px){#pg-dyn .charts{grid-template-columns:minmax(0,1fr)}}
+#pg-dyn .charts .fig{height:270px}
+#pg-dyn .cap{font-size:14px;color:var(--quiet);margin:6px 0 0;max-width:none}
+#pg-dyn .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--quiet);margin:4px 0 6px}
+#pg-dyn .key i{display:inline-block;width:20px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+#pg-dyn svg text{font:13px "Barlow","Noto Sans TC",sans-serif;fill:var(--quiet);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#pg-dyn .alt{background:var(--panel)}
+#pg-dyn .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){#pg-dyn .two{grid-template-columns:minmax(0,1fr)}}
+#pg-dyn .scroll{overflow-x:auto}
+#pg-dyn table{border-collapse:collapse;width:100%;font-size:15px}
+#pg-dyn th,#pg-dyn td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+#pg-dyn th{font-weight:600;color:var(--quiet);font-size:14px}
+#pg-dyn .hp input{width:5.6em;min-height:36px;padding:0 6px;font-variant-numeric:tabular-nums}
+#pg-dyn .hp td:first-child{white-space:nowrap}
+@media(max-width:600px){#pg-dyn .hp input{width:4.4em}
+#pg-dyn .hp td:first-child{white-space:normal}}
+#pg-dyn ul.rules{padding-left:1.2em;margin:0}
+#pg-dyn ul.rules li{margin-bottom:8px}
+#pg-dyn textarea{width:100%;min-height:160px;font:13px/1.45 ui-monospace,Consolas,monospace;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px}
+#pg-dyn details summary{cursor:pointer;font-weight:600;margin:8px 0}
+@media(max-width:600px){#pg-dyn table{font-size:13px}
+#pg-dyn th,#pg-dyn td{padding:6px 4px}
+#pg-dyn .stack thead{display:none}
+#pg-dyn .stack tr{display:grid;padding-block:8px}
+#pg-dyn .stack td{display:flex;justify-content:space-between;gap:12px;border:0}
+#pg-dyn .stack td::before{content:attr(data-l);color:var(--quiet)}}
+#pg-dyn #design .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:18px 22px;align-items:start}
+@media(max-width:1180px){#pg-dyn #design .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#pg-dyn #design .dgrid{grid-template-columns:minmax(0,1fr)}}
+#pg-dyn .dset{border:0;margin:0;padding:0}
+#pg-dyn .dset legend{font-size:19px;padding:0 0 6px}
+#pg-dyn .df{display:grid;grid-template-columns:minmax(0,1fr) 6.6em;align-items:center;gap:2px 10px;padding:4px 0;border-bottom:1px dotted var(--rule)}
+#pg-dyn .df label{font-size:15px;line-height:1.3}
+#pg-dyn .df small{grid-column:1/-1;color:var(--quiet);font-size:13px;line-height:1.35}
+#pg-dyn .df input{width:100%;min-height:38px;text-align:right;font-variant-numeric:tabular-nums}
+#pg-dyn .df u{text-decoration:none;color:var(--quiet);font-size:13px}
+#pg-dyn .res table{font-size:15px}
+#pg-dyn .res td:nth-child(n+2),#pg-dyn .res th:nth-child(n+2){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pg-dyn .res .bad{color:var(--tie);font-weight:600}
+@media(prefers-reduced-motion:reduce){}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="shell">
+ <span class="brand">TH12 轉向系統學習台</span>
+ <div role="tablist" aria-label="切換頁面">
+  <button role="tab" id="tab-learn" data-p="pg-learn" aria-controls="pg-learn" aria-selected="true">1 · 轉向幾何教材</button>
+  <button role="tab" id="tab-dyn" data-p="pg-dyn" aria-controls="pg-dyn" aria-selected="false">2 · Bump Steer 3D 動態台</button>
+ </div>
+</div>
+
+<main id="pg-learn" role="tabpanel" aria-labelledby="tab-learn">
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+<h1>TH12 轉向幾何互動教材</h1>
+<p class="lead">拖動滑桿就能看到齒條一動、輪子怎麼轉，以及懸吊一跳、輪子會不會自己轉。數字直接來自你們的 <code>TH12_ST_geo_v3.SLDPRT</code>，預設值跑出來和 SolidWorks 設計研究的結果完全一樣（齒條 33 mm 時內輪 34.84°、外輪 24.48°）。</p>
+</div></header>
+<nav class="scroll" aria-label="章節"><a href="#ackermann">1. 俯視轉向連桿與阿克曼</a><a href="#sketch">2. 草圖每條線怎麼定義</a><a href="#bump">3. 前視 bump steer</a><a href="#build">4. 自己畫一張草圖</a></nav>
+
+<section class="band" id="ackermann"><div class="wrap">
+<h2>1. 齒條推多少，輪子轉多少</h2>
+<p>這就是 <code>TH12_ST_geo_v3</code> 的草圖1，車頭朝上。橘色是驅動尺寸（你拖的東西），其他線依幾何關係跟著動。點下面的零件按鈕或直接點圖上的線，看它代表什麼、在草圖裡怎麼定義。</p>
+<div class="sim">
+ <div>
+  <div class="fig tall" id="topFig"><svg id="topSvg" role="img" aria-label="俯視轉向連桿即時圖"></svg></div>
+  <div class="chips" id="chips"></div>
+  <div class="card" id="partCard"></div>
+  <div style="margin-top:18px"><h3 style="margin-top:0">阿克曼曲線：整個行程的內外輪角度</h3>
+  <div class="fig small" id="ackFig"><svg id="ackSvg" role="img" aria-label="外輪轉角對內輪轉角"></svg></div>
+  <div class="legend"><span><i style="border-color:var(--blue)"></i>目前幾何</span><span><i style="border-color:var(--grey);border-top-style:dashed"></i>100% 阿克曼</span><span><i style="border-color:var(--grey);border-top-style:dotted"></i>平行轉向 0%</span><span><i style="border-color:var(--orange)"></i>SolidWorks 數據點</span></div>
+  <p class="cap">橘點是 <code>TH12_STgeo_data.xlsx</code> 工作表 ST geo_v3 的 34 組結果；在 TH12 預設下藍線會正好穿過它們，證明這個模擬和你們的草圖是同一個機構。</p>
+ </div>
+ </div>
+ <div class="panel">
+  <div class="btns"><button id="pTH12" class="on">TH12 v3</button><button id="pTH11">TH11 v7</button><button id="pPlay">播放打方向</button></div>
+  <div class="read" style="margin-bottom:16px">
+   <div><span>內輪轉角</span><b id="oIn"></b></div>
+   <div><span>外輪轉角</span><b id="oOut"></b></div>
+   <div><span>阿克曼百分比</span><b id="oAck"></b></div>
+   <div><span>拉桿長 D8</span><b id="oTie"></b></div>
+   <div><span>外前輪迴轉半徑</span><b id="oR"></b></div>
+   <div><span>轉向比（滑桿位置）</span><b id="oRatio"></b></div>
+  </div>
+  <div class="ctl"><label for="sRack">齒條位移 D7 <b id="vRack"></b></label><input type="range" id="sRack" min="-33" max="33" step="0.5"><small>正值 = 齒條往右，車往左轉。行程 ±33 mm（總行程 66 mm）。</small></div>
+  <div class="ctl"><label for="sAng">轉向臂角度 D4/D6 <b id="vAng"></b></label><input type="range" id="sAng" min="10" max="35" step="0.1"><small>相對車身縱向往內斜的角度，主要決定阿克曼。</small></div>
+  <div class="ctl"><label for="sArm">轉向臂長 D3 <b id="vArm"></b></label><input type="range" id="sArm" min="60" max="110" step="0.5"><small>越短，同樣齒條行程轉越多，但拉桿受力越大。</small></div>
+  <div class="ctl"><label for="sOff">齒條在前軸後方 D5 <b id="vOff"></b></label><input type="range" id="sOff" min="40" max="130" step="0.5"><small>齒條中心線到前軸線的距離。</small></div>
+  <div class="ctl"><label for="sRk">齒條內球頭間距 D2 <b id="vRk"></b></label><input type="range" id="sRk" min="300" max="460" step="1"><small>拉桿長度 D8 會自動跟著變（它是從動尺寸）。</small></div>
+  <p class="note" style="margin-top:10px">主銷距 D1 與軸距在預設下固定為 1097.46 mm 與 1535 mm（取自 <code>TH12_Min_Turn_Radius</code>）。轉向比用小齒輪節徑 25 mm 換算方向盤角度，除以兩輪平均轉角。</p>
+ </div>
+</div>
+<div class="two">
+ <div>
+  <h3>全車俯視：轉彎中心在哪</h3>
+  <div class="fig small" id="carFig"><svg id="carSvg" role="img" aria-label="全車俯視與轉彎中心"></svg></div>
+  <p class="cap">每個前輪畫一條「輪軸延長線」（垂直於輪子方向）。100% 阿克曼時兩條線剛好在後軸延長線上交於同一點（轉彎中心）。兩點分開越多，內輪越會拖著走。</p>
+ </div>
+ <div><h3>怎麼讀這張圖</h3><p>點不在同一處時，代表內外輪想繞不同的圓心走，低速大轉角時內輪會被拖著滑（輪胎磨、車頭推）。FSAE 高速彎有側滑角，常不追求 100%；髮夾彎則希望接近 100%。拖「轉向臂角度」看兩點怎麼靠近或分開。</p><p class="note">迴轉半徑用 軸距 ÷ sin(外輪角) 估算，FSAE 髮夾彎外徑要求請以當年規則為準（<code>TH12_Min_Turn_Radius</code> 畫的是 R4500）。</p></div>
+</div></div>
+</div></section>
+
+<section class="band alt" id="sketch"><div class="wrap">
+<h2>2. 草圖裡每個尺寸代表什麼、怎麼定義</h2>
+<p>SolidWorks 草圖要「完全定義」（線變黑）才能拿來做設計研究：每個點的位置都由<b>尺寸</b>或<b>限制條件</b>（水平、對稱、重合、相等…）鎖死，只留下你要掃描的那個尺寸當驅動。下表的數值是從你們檔案內部解出的；「怎麼定義」一欄是依數值反推的做法，請打開檔案在左側 FeatureManager 與限制條件顯示中對照。</p>
+<p><span class="tag d">驅動</span> 你改它、設計研究掃它　<span class="tag f">設計變數</span> 設計時調整後固定　<span class="tag r">從動 / 監控</span> 只量測，不能直接改（在 SolidWorks 裡會顯示括號或灰色）</p>
+<h3>TH12_ST_geo_v3.SLDPRT：草圖1（俯視轉向連桿）</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>尺寸</th><th>數值</th><th>類型</th><th>代表</th><th>怎麼定義的</th></tr></thead><tbody id="tGeo"></tbody></table></div>
+<h3>TH12_Bump Steer_v3.SLDPRT：草圖3（前視懸吊）＋ 3D 草圖1（拉桿）</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>尺寸</th><th>數值</th><th>類型</th><th>代表</th><th>怎麼定義的</th></tr></thead><tbody id="tBump"></tbody></table></div>
+<h3>TH12_Min_Turn_Radius.SLDPRT 與 TH11 對照</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>尺寸</th><th>數值</th><th>類型</th><th>代表</th><th>怎麼定義的</th></tr></thead><tbody id="tOther"></tbody></table></div>
+<p class="note" style="margin-top:12px">一個驗證過的發現：TH12 草圖中兩個 80 不是同一件事。D3 = 80 是轉向臂長，D5 = 80 是齒條在前軸後方的距離。用這組解讀計算，拉桿長剛好是 325.01 mm（= D8），而且整個行程的轉角和 SolidWorks 結果吻合到 0.01°。TH11 v7 也一樣：D4 = 80 是齒條位置、D6 = 86.5 是轉向臂、D2 = 320 是拉桿。</p>
+</div></section>
+
+<section class="band" id="bump"><div class="wrap">
+<h2>3. 懸吊一跳，輪子會不會自己轉（bump steer）</h2>
+<p>這是右前輪的前視圖。上下 A 臂把立柱拉著上下走，拉桿也被齒條端拉著畫圓弧。兩邊圓弧不一致時，拉桿就會推或拉轉向臂，輪子自己轉。拖「拉桿內點高度」看曲線變斜，拖「拉桿內點橫向」看曲線變彎。</p>
+<div class="sim">
+ <div>
+  <div class="fig tall" id="frontFig"><svg id="frontSvg" role="img" aria-label="前視懸吊與拉桿即時圖"></svg></div>
+  <h3>圖上每條線</h3>
+  <ul>
+  <li><b style="color:var(--blue)">藍線：上、下 A 臂</b>。內點固定在車架，外點是球頭，外點只能繞內點畫圓弧。</li>
+  <li><b>黑線：立柱 / 主銷線</b>。連上下外球頭，前視的傾角就是 KPI。它是剛體，跟著兩支 A 臂一起動。</li>
+  <li><b style="color:var(--orange)">橘線：拉桿</b>。內點在齒條端（車架上固定），外點在立柱的轉向臂端。外點被立柱帶著走，拉桿卻要它沿自己的圓弧走，兩者不一致的量就是 bump steer。</li>
+  <li><b style="color:var(--green)">綠色虛線：A 臂延長線</b>。兩條線的交點是瞬時中心 IC，立柱這一瞬間就像繞著 IC 轉。橘色細虛線是拉桿延長線，它也通過 IC 時，拉桿和立柱的運動最一致。</li>
+  </ul>
+  <p class="note">判斷口訣：toe 曲線<b>斜</b>，改拉桿內點<b>高度</b>；曲線<b>彎</b>，改拉桿<b>長度</b>（齒條端橫向位置）。</p>
+ </div>
+ <div class="panel">
+  <div class="btns"><button id="bPlay">播放上下跳動</button><button id="bReset">回到理想位置</button></div>
+  <div class="ctl"><label for="sTr">輪子上下行程 <b id="vTr"></b></label><input type="range" id="sTr" min="-30" max="30" step="0.5"><small>正值 = 輪子往上壓縮（bump），負值 = 伸長（droop）。</small></div>
+  <div class="ctl"><label for="sDz">拉桿內點高度偏移 <b id="vDz"></b></label><input type="range" id="sDz" min="-20" max="20" step="0.5"><small>相對「延長線通過瞬時中心」的理想高度。等於改 3D 草圖裡齒條端的高度。</small></div>
+  <div class="ctl"><label for="sDy">拉桿內點橫向偏移 <b id="vDy"></b></label><input type="range" id="sDy" min="-40" max="40" step="1"><small>改齒條長度，等於改拉桿長度。</small></div>
+  <div class="read">
+   <div><span>目前 toe 變化</span><b id="oToe"></b></div>
+   <div><span>±25 mm 內最大</span><b id="oToeMax"></b></div>
+   <div><span>camber 變化</span><b id="oCam"></b></div>
+  </div>
+  <h3 style="margin-top:16px">toe 對行程</h3>
+  <div class="fig small" id="toeFig" style="min-height:220px"><svg id="toeSvg" role="img" aria-label="toe 變化對輪子行程"></svg></div>
+  <p class="note">正值 = toe-in（齒條在前軸後方時，拉桿把轉向臂往外推）。</p>
+ </div>
+</div>
+<p class="note" style="margin-top:14px">這一節的 A 臂硬點是教學用的示範數值（KPI 約 12°、輪胎 16 吋、半輪距 617 mm），不是你們的實際硬點，所以數字只看趨勢。要看 TH12 的實際結果，請用 <code>TH12_Bump Steer_v3</code> 的設計研究：±25 mm 內 toe 只變 0.006°。</p>
+</div></section>
+
+<section class="band alt" id="build"><div class="wrap">
+<h2>4. 從零畫一張轉向幾何草圖</h2>
+<div class="two" style="margin-top:0">
+<div>
+<h3>俯視轉向連桿（像 TH12_ST_geo）</h3>
+<ol class="steps">
+<li>在上基準面開草圖。畫一條通過原點的垂直<b>中心線</b>（車身中心）和一條水平中心線（前軸線）。</li>
+<li>在前軸線上畫兩個點當主銷軸，加<b>對稱</b>限制（對車身中心線），標兩點距離 D1 = 1097.46。</li>
+<li>從每個主銷點畫一條線當轉向臂：標長度 D3 = 80，標它與一條垂直參考線的夾角 25°。兩臂加<b>相等</b>。</li>
+<li>畫一條水平線當齒條：標長度 D2 = 380，標它到前軸線的距離 D5 = 80，再標齒條中點到車身中心線的距離 D7 = 0（這就是驅動尺寸）。</li>
+<li>把轉向臂端點和齒條端點用線連起來當拉桿，<b>不要標長度</b>。現在草圖應該全黑（完全定義）。</li>
+<li>在拉桿上加一個尺寸，SolidWorks 會問要不要設成從動，選從動：這就是 D8 = 325.01。</li>
+<li>從主銷點畫輪子方向線，和轉向臂之間加固定角度，讓它跟著臂轉；再對一條固定參考線標角度（從動），就是尺寸 4、5。</li>
+<li>把 D7 改成 10，按重建，看輪子角度變化。確認沒問題後再用設計研究從 0 掃到 33。</li>
+</ol>
+</div>
+<div>
+<h3>前視 bump steer（像 TH12_Bump Steer）</h3>
+<ol class="steps">
+<li>在前基準面畫 2D 草圖：地面線、輪胎中心線、上下 A 臂內外點，用座標尺寸（距中心、距地面）定位每個硬點。</li>
+<li>連上下外球頭成主銷線，標 KPI 12.3°；輪胎平面標 camber 1°、直徑 406.4。</li>
+<li>內點固定，A 臂長度固定（從動或相等），讓立柱只剩一個自由度：車高。把車高標成驅動尺寸（靜態 122.5）。</li>
+<li>開 3D 草圖畫拉桿：外點重合在立柱上的轉向臂端（立柱轉向臂點要跟著 A 臂動），內點用三個尺寸定在齒條端（距中心 190、前後 85、高度 55）。</li>
+<li>拉桿長度設成固定值，輪子在俯視圖的角度標成從動尺寸（尺寸1 = toe）。</li>
+<li>設計研究：車高 97.5 到 147.5，間隔 1，監控尺寸1。貼到 Excel，橫軸用「車高 − 122.5」。</li>
+<li>曲線斜 → 調齒條端高度；曲線彎 → 調齒條端橫向位置（齒條長）。重跑直到在 ±25 mm 內夠平。</li>
+</ol>
+</div>
+</div>
+</div></section>
+</main>
+
+<main id="pg-dyn" role="tabpanel" aria-labelledby="tab-dyn" hidden>
+<header class="band" style="padding-bottom:4px"><div class="wrap">
+<h1>Bump steer 與轉向幾何動態台</h1>
+<p class="lead">把左前輪角落固定在台架上，讓路面從輪胎下面跑過去，同時可以打方向。3D 圖可以拖曳旋轉，下面的記錄紙即時畫出 toe 和 camber 怎麼跟著變。拉桿（洋紅色）就是 bump steer 的來源。</p>
+</div></header>
+
+<section class="band" style="padding-top:4px"><div class="wrap">
+<div class="rig">
+ <div>
+  <div class="fig" id="view">
+   <div class="views" role="group" aria-label="視角"><button data-v="iso" class="on">等角</button><button data-v="front">前視</button><button data-v="side">側視</button><button data-v="top">上視</button></div>
+   <canvas id="cv" role="img" aria-label="左前輪雙 A 臂懸吊與轉向拉桿的 3D 即時圖"></canvas>
+   <div class="hint">拖曳旋轉</div>
+  </div>
+  <div class="fig" id="strip"><canvas id="sc" role="img" aria-label="記錄紙：輪子行程、toe 變化、camber 隨路面距離"></canvas></div>
+ </div>
+ <div class="panel">
+  <div class="sticky"><div class="big" style="border:0;margin:0;padding:0"><span>bump steer（toe 變化，正 = toe-in）</span><b id="dyOToe">0.000°</b></div></div>
+  <div class="read">
+   <div><span>輪子行程</span><b id="oTr"></b></div>
+   <div><span>camber</span><b id="dyOCam"></b></div>
+   <div><span>輪子轉角 δ</span><b id="oDel"></b></div>
+   <div><span>阿克曼</span><b id="dyOAck"></b></div>
+   <div><span>KPI</span><b id="oKpi"></b></div>
+   <div><span>caster</span><b id="oCas"></b></div>
+   <div><span>scrub radius</span><b id="oScr"></b></div>
+   <div><span>機械拖曳距</span><b id="oTrl"></b></div>
+   <div><span>最大 toe ±25</span><b id="oMax"></b></div>
+   <div><span>斜率 @0</span><b id="oSlp"></b></div>
+  </div>
+  <div class="btns"><button id="bRoad" class="on">暫停路面</button><button id="bSteer">方向盤擺動</button></div>
+  <div class="row2">
+   <div class="ctl"><label for="sRoad">路面</label><select id="sRoad"></select></div>
+   <div class="ctl"><label for="sSlow">播放速度</label><select id="sSlow"><option value="1">實速</option><option value="0.25">慢 ×1/4</option><option value="0.1" selected>慢 ×1/10</option></select></div>
+  </div>
+  <div class="ctl"><label for="sV">車速 <b id="vV"></b></label><input type="range" id="sV" min="5" max="60" step="1" value="20"></div>
+  <div class="ctl"><label for="dySTr">手動行程（路面暫停時） <b id="dyVTr"></b></label><input type="range" id="dySTr" min="-35" max="35" step="0.5" value="0"><small>正 = 壓縮（bump），負 = 伸長（droop）。</small></div>
+  <div class="ctl"><label for="dySRack">齒條位移 <b id="dyVRack"></b></label><input type="range" id="dySRack" min="-30" max="30" step="0.5" value="0"></div>
+  <div class="ctl"><label for="sMag">toe 顯示放大 <b id="vMag"></b></label><input type="range" id="sMag" min="1" max="60" step="1" value="25"><small>只放大 3D 圖裡輪子的 toe 變化，數字不受影響。</small></div>
+  <fieldset><legend>拉桿硬點（調這裡消 bump steer）</legend>
+   <div class="ctl"><label for="hTz">內點高度 z <b id="vTz"></b></label><input type="range" id="hTz" min="60" max="240" step="0.5"><small>曲線<b>斜</b>，改高度。</small></div>
+   <div class="ctl"><label for="hTy">內點橫向 y（齒條半長） <b id="vTy"></b></label><input type="range" id="hTy" min="100" max="300" step="0.5"><small>曲線<b>彎</b>，改這裡（等於改拉桿長）。</small></div>
+   <div class="ctl"><label for="hOz">外點高度 z（轉向臂） <b id="vOz"></b></label><input type="range" id="hOz" min="100" max="230" step="0.5"></div>
+   <div class="btns"><button id="bOpt" class="go">自動找最平的內點</button><button id="dyBReset">回到範例</button></div>
+   <p class="msg" id="msg" role="status"></p>
+  </fieldset>
+ </div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="charts">
+ <div><h3>toe 對行程</h3><div class="key"><span><i style="border-color:var(--tie)"></i>目前齒條位置</span><span><i style="border-color:var(--steel);border-top-style:dashed"></i>齒條置中</span></div>
+  <div class="fig"><svg id="gToe" role="img" aria-label="toe 變化對輪子行程"></svg></div>
+  <p class="cap" id="cToe"></p></div>
+ <div><h3>camber 對行程</h3><div class="key"><span><i style="border-color:var(--arm)"></i>camber（負 = 上緣往車內）</span></div>
+  <div class="fig"><svg id="gCam" role="img" aria-label="camber 對輪子行程"></svg></div>
+  <p class="cap" id="cCam"></p></div>
+ <div><h3>前視：瞬時中心與拉桿延長線</h3><div class="key"><span><i style="border-color:var(--arm)"></i>A 臂前視線</span><span><i style="border-color:var(--tie)"></i>拉桿延長線</span></div>
+  <div class="fig"><svg id="gFv" role="img" aria-label="前視瞬時中心"></svg></div>
+  <p class="cap" id="cFv"></p></div>
+ <div><h3>上視：阿克曼與轉彎中心</h3><div class="key"><span><i style="border-color:var(--axis);border-top-style:dashed"></i>輪軸延長線</span><span><i style="border-color:var(--steel)"></i>後軸線</span></div>
+  <div class="fig"><svg id="gAck" role="img" aria-label="上視阿克曼"></svg></div>
+  <p class="cap" id="cAck"></p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="design"><div class="wrap">
+<h2>設計參數輸入</h2>
+<p>直接輸入定位角和轉向連桿尺寸，頁面會反算出一組硬點，上面的 3D、記錄紙和四張圖立即跟著重算。右邊的表把「你要的」和「模型算出來的」並排，並給全舵角的阿克曼、轉向比與迴轉半徑。</p>
+<div class="btns"><button id="dTH12">套用 TH12 轉向連桿尺寸</button><button id="dBack">從目前硬點反推</button><button id="dDef">回到範例</button></div>
+<p class="msg" id="dMsg" role="status"></p>
+<div class="dgrid">
+ <fieldset class="dset"><legend>輪子與定位</legend><div id="dfWheel"></div></fieldset>
+ <fieldset class="dset"><legend>懸吊硬點</legend><div id="dfSusp"></div></fieldset>
+ <fieldset class="dset"><legend>轉向連桿</legend><div id="dfSteer"></div></fieldset>
+ <div class="panel res"><h3>目標與模擬結果</h3><div class="scroll"><table><thead><tr><th>項目</th><th>輸入</th><th>模擬</th></tr></thead><tbody id="dRes"></tbody></table></div>
+  <h3 style="margin-top:14px">全舵角（齒條打到底，左轉）</h3><div class="scroll"><table><tbody id="dLock"></tbody></table></div>
+  <p class="cap" id="dNote"></p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+ <div>
+  <h2>為什麼輪子會自己轉</h2>
+  <p>立柱被上下 A 臂帶著上下走，拉桿外點（轉向臂端）跟著立柱畫一條軌跡；但拉桿長度固定，它的外點只能在「以內點為球心」的球面上。兩條軌跡不一致的那一點點差距，只能靠立柱繞主銷轉來吸收，於是輪子轉了。</p>
+  <ul class="rules">
+   <li><b>拉桿延長線要通過前視瞬時中心 IC。</b>IC 是上下 A 臂前視延長線的交點，立柱在這一瞬間像繞 IC 轉。拉桿也繞 IC 轉，一階誤差就消失，toe 曲線不斜。</li>
+   <li><b>拉桿長度要配合。</b>內點橫向位置決定拉桿圓弧的半徑，半徑不對，二階誤差留下來，曲線變成拋物線（彎）。</li>
+   <li><b>齒條在前軸後方（後置轉向臂）時，</b>拉桿把轉向臂往外推會讓輪子 toe-in；前置則相反。拖「外點高度」或改硬點表裡 x 看正負號怎麼翻。</li>
+   <li><b>轉向時曲線會變。</b>拖齒條位移後再看 toe 曲線：打方向後轉向臂的位置改了，原本調平的 bump steer 會出現，這是外側輪在彎中壓縮時的實際情況。</li>
+  </ul>
+  <p class="cap" style="margin-top:10px">模型假設：車身固定、輪胎為剛性圓盤（半徑固定、無變形）、所有球頭與襯套為理想點接頭、無柔度。這是純運動學（K），不含 compliance（C）。硬點是教學範例，不是 TH12 實際值；把你們 SolidWorks 草圖的座標填進下面的表就能看實車結果。</p>
+ </div>
+ <div>
+  <h2>讀數怎麼算</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>量</th><th>算法（座標 x 往前、y 往左、z 往上，單位 mm）</th></tr></thead><tbody>
+   <tr><td data-l="量">toe</td><td data-l="算法">輪軸向量 a 的上視投影：δ = atan2(−aₓ, a_y)；左輪 toe-in = −δ</td></tr>
+   <tr><td data-l="量">camber</td><td data-l="算法">−asin(a_z)，負值 = 上緣往車內</td></tr>
+   <tr><td data-l="量">KPI</td><td data-l="算法">主銷軸 e（下球頭 → 上球頭）前視傾角 atan2(−e_y, e_z)</td></tr>
+   <tr><td data-l="量">caster</td><td data-l="算法">側視傾角 atan2(−eₓ, e_z)，上端往後為正</td></tr>
+   <tr><td data-l="量">scrub radius</td><td data-l="算法">接地點 y − 主銷軸與地面交點 y，正 = 交點在接地點內側</td></tr>
+   <tr><td data-l="量">機械拖曳距</td><td data-l="算法">主銷地面交點 x − 接地點 x，正 = 交點在前</td></tr>
+   <tr><td data-l="量">bump steer 斜率</td><td data-l="算法">d(toe)/d(行程) 在 0 處的中央差分，單位 °/m</td></tr>
+   <tr><td data-l="量">阿克曼 %</td><td data-l="算法">(δ內 − δ外) ÷ (δ內 − δ外,理想) × 100；cot δ外,理想 = cot δ內 + 輪距 ÷ 軸距</td></tr>
+  </tbody></table></div>
+  <p class="cap">求解：下 A 臂繞內側軸轉 θ，上球頭由「上下球頭距離固定」閉式解出，再由「拉桿長度固定」解出立柱繞主銷的轉角 φ。輸入是輪心 z 行程，用牛頓法反解 θ。拉桿長度取自靜態硬點，所以改內點時等同重新調好靜態 toe = 0。</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+ <div>
+  <h2>硬點座標</h2>
+  <p>左前輪，原點在車身中心線、前軸下方地面。改完任何一格，全部的圖立即重算。</p>
+  <div class="scroll"><table class="hp"><thead><tr><th>點</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody id="hpBody"></tbody></table></div>
+  <div class="row2" style="margin-top:10px;max-width:520px">
+   <div class="ctl"><label for="pR">輪胎半徑 mm</label><input type="number" id="pR" step="0.1"></div>
+   <div class="ctl"><label for="pC">靜態 camber °</label><input type="number" id="pC" step="0.1"></div>
+   <div class="ctl"><label for="pL">軸距 mm</label><input type="number" id="pL" step="1"></div>
+  </div>
+ </div>
+ <div>
+  <h2>帶去 Excel 或 MATLAB</h2>
+  <p>目前齒條位置下 −35 到 +35 mm 的曲線，逗號分隔。點一下文字框全選再複製，貼進 Excel 會自動分欄；MATLAB 可存成 .csv 後用 <code>readtable</code>。</p>
+  <textarea id="csv" readonly aria-label="曲線資料 CSV"></textarea>
+  <details><summary>硬點 JSON（存檔或貼回來）</summary>
+   <textarea id="json" aria-label="硬點 JSON"></textarea>
+   <div class="btns"><button id="bJson">套用這段 JSON</button></div>
+  </details>
+ </div>
+</div></section>
+</main>
+
+<script>
+
+(function(){
+const tabs=[...document.querySelectorAll('.shell [role=tab]')];
+const panes={'pg-learn':document.getElementById('pg-learn'),'pg-dyn':document.getElementById('pg-dyn')};
+const HASH={learn:'pg-learn',dyn:'pg-dyn'};
+function show(id,push){for(const t of tabs){const on=t.dataset.p===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1}
+ for(const k in panes)panes[k].hidden=k!==id;
+ try{localStorage.setItem('steer-tab',id)}catch(e){}
+ if(push){try{history.replaceState(null,'','#'+(id==='pg-dyn'?'dyn':'learn'))}catch(e){}window.scrollTo(0,0)}}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>show(t.dataset.p,true));
+ t.addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();show(n.dataset.p,true)})});
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return null;if(HASH[h])return HASH[h];const el=document.getElementById(h);if(!el)return null;for(const k in panes)if(panes[k].contains(el))return k;return null}
+window.addEventListener('hashchange',()=>{const p=fromHash();if(p&&panes[p].hidden){show(p,false);const el=document.getElementById(location.hash.slice(1));if(el&&!HASH[location.hash.slice(1)])el.scrollIntoView()}});
+let start=fromHash();if(!start){try{start=localStorage.getItem('steer-tab')}catch(e){}}
+show(panes[start]?start:'pg-learn',false);
+})();
+
+</script>
+<script>
+/* ===== 分頁 1 程式 ===== */
+(function(){
+
+const $=id=>document.getElementById(id);
+const R=Math.PI/180;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SW=[[0,0],[0.8,0.8],[1.61,1.59],[2.43,2.37],[3.25,3.15],[4.08,3.93],[4.92,4.7],[5.76,5.46],[6.62,6.22],[7.48,6.98],[8.36,7.74],[9.25,8.49],[10.14,9.23],[11.05,9.98],[11.98,10.72],[12.92,11.46],[13.87,12.2],[14.84,12.93],[15.83,13.66],[16.84,14.39],[17.87,15.12],[18.92,15.85],[20,16.57],[21.11,17.3],[22.24,18.02],[23.42,18.74],[24.63,19.46],[25.88,20.18],[27.19,20.9],[28.55,21.62],[29.98,22.33],[31.49,23.05],[33.1,23.77],[34.84,24.48]];
+const PRE={TH12:{kp:548.73,ang:25,arm:80,off:80,rk:380,L:1535,pin:25},TH11:{kp:548.32,ang:26.2966,arm:86.5,off:80,rk:380,L:1535,pin:25.2}};
+let P={...PRE.TH12,s:20};
+
+function inter(c1,r1,c2,r2,near){const dx=c2[0]-c1[0],dy=c2[1]-c1[1],d=Math.hypot(dx,dy);const a=(r1*r1-r2*r2+d*d)/(2*d);const h=Math.sqrt(Math.max(r1*r1-a*a,0));const px=c1[0]+a*dx/d,py=c1[1]+a*dy/d;const A=[px-h*dy/d,py+h*dx/d],B=[px+h*dy/d,py-h*dx/d];return Math.hypot(A[0]-near[0],A[1]-near[1])<Math.hypot(B[0]-near[0],B[1]-near[1])?A:B}
+function side(p,s,sg){const a=p.ang*R,K=[sg*p.kp,0],t0=[K[0]-sg*p.arm*Math.sin(a),-p.arm*Math.cos(a)],R0=[sg*p.rk/2,-p.off],tr=Math.hypot(t0[0]-R0[0],t0[1]-R0[1]);const Rs=[R0[0]+s,R0[1]];const t=inter(K,p.arm,Rs,tr,t0);const v0=[t0[0]-K[0],t0[1]-K[1]],v=[t[0]-K[0],t[1]-K[1]];const th=Math.atan2(v0[0]*v[1]-v0[1]*v[0],v0[0]*v[0]+v0[1]*v[1]);return{K,tip:t,rack:Rs,tr,th}}
+function solve(p,s){const L=side(p,s,-1),Rr=side(p,s,1);return{L,R:Rr}}
+const ideal=(i,p)=>i<=0?0:Math.atan(1/(1/Math.tan(i*R)+2*p.kp/p.L))/R;
+function angles(p,s){const r=solve(p,Math.abs(s));const a=r.L.th/R,b=r.R.th/R;return{inn:Math.max(a,b),out:Math.min(a,b)}}
+function ackPct(i,o,p){const id=ideal(i,p);return i-id>0.05?(i-o)/(i-id)*100:NaN}
+
+const PARTS=[
+{k:'kp',n:'主銷軸點',c:'--ink',what:'輪子轉向時繞著轉的軸，在俯視圖上縮成一個點。實車上是上、下 A 臂外球頭的連線與地面的交點附近。',def:'放在前軸水平中心線上，兩點對車身中心線「對稱」，兩點距離標 D1 = 1097.46 mm。',eff:'D1 越寬，100% 阿克曼需要的內外輪角差越大。一般由懸吊組決定，轉向組拿來用。'},
+{k:'arm',n:'轉向臂',c:'--blue',what:'立柱上伸出的臂，從主銷軸到拉桿外球頭。拉桿推它，輪子就轉。',def:'從主銷點出發，長度 D3 = 80 mm，與縱向參考線夾 D4/D6 = 25°，兩臂加「相等」。它和輪子方向線之間是固定角度，所以臂轉多少輪子就轉多少。',eff:'角度主要決定阿克曼（拖「轉向臂角度」看曲線離虛線多遠）。長度決定轉向比與拉桿力：短一點轉得多，但受力變大。'},
+{k:'tie',n:'拉桿',c:'--ink',what:'連接齒條端與轉向臂的桿，兩端都是球頭。',def:'只連兩個端點、不標長度，讓它被其他尺寸決定。長度用從動尺寸量出來：D8 = 325.01 mm（括號尺寸）。',eff:'在俯視圖它幾乎和前軸平行；如果齒條位置讓它斜很多，阿克曼曲線會變形，拉桿力也會有分量浪費掉。'},
+{k:'rack',n:'齒條',c:'--orange',what:'被小齒輪推著左右平移的桿。兩端點是內球頭位置。',def:'水平線，長度 D2 = 380 mm（內球頭中心距）；到前軸線距離 D5 = 80 mm；中點到車身中心線的距離 D7 就是驅動尺寸，0 = 正中。',eff:'D7 是設計研究要掃的變數（0 到 33 mm）。D5 和 D2 也會影響阿克曼：齒條越寬或越靠近轉向臂端點，拉桿越平。'},
+{k:'wheel',n:'輪子方向線 / 量角圓',c:'--grey',what:'代表輪胎朝向。草圖裡兩個大圓和 0°、360° 的角度尺寸就是用來量輪子轉了幾度。',def:'和轉向臂固定夾角，跟著臂轉；再對固定參考線標從動角度，就是設計研究監控的尺寸 4、5。v3 表 U8 的初始值是 360°，貼到 Excel 時要注意 0° 與 360° 的跳動。',eff:'這是輸出，不能改。它就是阿克曼曲線上的內輪、外輪角。'},
+{k:'axle',n:'前軸線',c:'--grey',what:'通過兩個主銷點的水平參考線，草圖的基準。',def:'水平中心線（建構線），通過原點或主銷點，所有前後距離（如 D5）從它量起。',eff:'參考用，不會動。'},
+{k:'ack',n:'阿克曼線',c:'--green',what:'把主銷點到轉向臂端點的連線往後延長。交點在後軸上約等於 100% 阿克曼。',def:'草圖裡不一定有畫；可以自己加兩條建構線看交點。',eff:'這是靜態的快速判斷法。齒條式轉向因為拉桿不是一整根，真正的百分比要看整條曲線（右下圖）。'}];
+let part='arm';
+
+function fitBox(svg,x0,x1,y0,y1,pad){const W=svg.parentElement.clientWidth,H=svg.parentElement.clientHeight;const sc=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0));const ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;return{W,H,sc,X:x=>ox+(x-x0)*sc,Y:y=>oy+(y1-y)*sc}}
+
+function drawTop(){const svg=$('topSvg');if(!svg.parentElement.clientWidth)return;const f=fitBox(svg,-760,760,-300,240,18),{X,Y,sc}=f;const r=solve(P,P.s);const hiOf=k=>part===k;let o='';
+const line=(a,b,col,w,k,dash)=>`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="var(${col})" stroke-width="${hiOf(k)?w+2.5:w}" ${dash?`stroke-dasharray="${dash}"`:''} stroke-linecap="round"/>`+(k?`<line data-k="${k}" x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="transparent" stroke-width="18" style="cursor:pointer"/>`:'');
+o+=`<line x1="${X(0)}" y1="${Y(240)}" x2="${X(0)}" y2="${Y(-300)}" stroke="var(--grid)" stroke-width="2" stroke-dasharray="10 6"/>`;
+o+=line([-760,0],[760,0],'--grey',1,'axle','6 5');
+for(const sd of [r.L,r.R]){const sg=Math.sign(sd.K[0]);const c=[sd.K[0]+sg*30,0];const th=sd.th;const rot=(x,y)=>[sd.K[0]+(x-sd.K[0])*Math.cos(th)-(y)*Math.sin(th),(x-sd.K[0])*Math.sin(th)+y*Math.cos(th)];const pts=[[c[0]-95,203],[c[0]+95,203],[c[0]+95,-203],[c[0]-95,-203]].map(q=>rot(q[0],q[1]));o+=`<polygon points="${pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="color-mix(in srgb,var(--grey) 14%,transparent)" stroke="var(--grey)" stroke-width="${hiOf('wheel')?3:1.25}"/>`;const h1=rot(c[0],260),h2=rot(c[0],-260);o+=line(h1,h2,'--grey',1.25,'wheel','3 4');
+const ext=[sd.K[0]+(sd.tip[0]-sd.K[0])*4.2,(sd.tip[1])*4.2];o+=line(sd.K,ext,'--green',1.25,'ack','7 5');
+o+=line(sd.tip,sd.rack,'--ink',3,'tie');o+=line(sd.K,sd.tip,'--blue',4.5,'arm');}
+const rl=r.L.rack,rr=r.R.rack;o+=`<rect x="${X(rl[0])}" y="${Y(rl[1])-7}" width="${(rr[0]-rl[0])*sc}" height="14" rx="5" fill="color-mix(in srgb,var(--orange) 22%,transparent)" stroke="var(--orange)" stroke-width="${hiOf('rack')?3.5:1.75}"/><rect data-k="rack" x="${X(rl[0])}" y="${Y(rl[1])-12}" width="${(rr[0]-rl[0])*sc}" height="24" fill="transparent" style="cursor:pointer"/>`;
+for(const q of [r.L.K,r.R.K]) o+=`<circle data-k="kp" cx="${X(q[0])}" cy="${Y(q[1])}" r="${hiOf('kp')?9:6}" fill="var(--ink)" style="cursor:pointer"/>`;
+for(const q of [rl,rr,r.L.tip,r.R.tip]) o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.75"/>`;
+const mid=(rl[0]+rr[0])/2;o+=`<line x1="${X(0)}" y1="${Y(-150)}" x2="${X(mid)}" y2="${Y(-150)}" stroke="var(--orange)" stroke-width="2"/><circle cx="${X(mid)}" cy="${Y(-150)}" r="3" fill="var(--orange)"/>`;
+const small=svg.parentElement.clientWidth<520;const T=(x,y,t,anchor,col,wt)=>`<text x="${x}" y="${y}" text-anchor="${anchor||'middle'}" font-size="${small?12:14}" fill="var(${col||'--ink'})" font-weight="${wt||400}">${t}</text>`;
+o+=T(X(mid),Y(-150)+20,`D7 = ${P.s.toFixed(1)} mm`,'middle','--orange',600);
+if(!small)o+=T(X(0),Y(rl[1])+30,`齒條 D2 = ${P.rk} mm`,'middle','--orange');
+if(!small){o+=T(X((r.R.tip[0]+r.R.rack[0])/2),Y(r.R.rack[1])-12,`拉桿 ${r.R.tr.toFixed(2)}`,'middle');o+=T(X(r.L.K[0])+10,Y(0)-14,'主銷軸','start');o+=T(X(-740),Y(0)-8,'前軸線','start','--quiet');o+=T(X(0)+6,Y(225),'車身中心線','start','--quiet');}
+const lIn=Math.abs(r.L.th)>=Math.abs(r.R.th);o+=T(X(-600),Y(-262),`左輪${P.s?(lIn?'（內）':'（外）'):''} ${Math.abs(r.L.th/R).toFixed(2)}°`,'middle','--ink',600);o+=T(X(600),Y(-262),`右輪${P.s?(lIn?'（外）':'（內）'):''} ${Math.abs(r.R.th/R).toFixed(2)}°`,'middle','--ink',600);
+svg.innerHTML=o;}
+
+function drawAck(){const svg=$('ackSvg');if(!svg.parentElement.clientWidth)return;const W=svg.parentElement.clientWidth,H=svg.parentElement.clientHeight;const l=48,rr=16,t=14,b=40;const max=Math.max(36,Math.ceil(angles(P,33).inn/6)*6);const X=v=>l+v/max*(W-l-rr),Y=v=>H-b-v/max*(H-t-b);let o='';const step=W<520?12:6;
+for(let v=0;v<=max;v+=step){o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H-b}" stroke="var(--grid)"/><line x1="${l}" x2="${W-rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-b+18}" text-anchor="middle" font-size="13" fill="var(--quiet)">${v}°</text><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--quiet)">${v}°</text>`}
+o+=`<text x="${(l+W-rr)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--quiet)">內輪轉角</text><text x="${l+4}" y="${t+12}" font-size="13" fill="var(--quiet)">外輪轉角</text>`;
+o+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(max)}" y2="${Y(max)}" stroke="var(--grey)" stroke-dasharray="2 4" stroke-width="1.5"/>`;
+let d='';for(let i=0;i<=max;i+=0.5)d+=(i?'L':'M')+X(i)+' '+Y(ideal(i,P));o+=`<path d="${d}" fill="none" stroke="var(--grey)" stroke-dasharray="7 5" stroke-width="1.75"/>`;
+for(const q of SW)o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3.2" fill="var(--orange)"/>`;
+d='';for(let s=0;s<=33;s+=0.5){const a=angles(P,s);d+=(s?'L':'M')+X(a.inn)+' '+Y(a.out)}o+=`<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+const a=angles(P,P.s);o+=`<circle cx="${X(a.inn)}" cy="${Y(a.out)}" r="7" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+svg.innerHTML=o;}
+
+function drawCar(){const svg=$('carSvg');if(!svg.parentElement.clientWidth)return;const a=angles(P,P.s),sg=P.s>=0?-1:1;const di=a.inn*R,dout=a.out*R;const Ki=[sg*P.kp,0],Ko=[-sg*P.kp,0];const hitX=(K,d)=>d<1e-4?null:K[0]+sg*(P.L)/Math.tan(d)*1;const xi=hitX(Ki,di),xo=hitX(Ko,dout);let cx=xi!=null?(xi+xo)/2:sg*1e5;const span=Math.min(Math.abs(cx)+700,6000);const x0=sg<0?-span:-800,x1=sg<0?800:span;const f=fitBox(svg,x0,x1,-P.L-450,450,14),{X,Y,sc}=f;let o='';
+o+=`<rect x="${X(-450)}" y="${Y(250)}" width="${900*sc}" height="${(P.L+500)*sc}" rx="${30*sc}" fill="color-mix(in srgb,var(--grey) 10%,transparent)" stroke="var(--rule)"/>`;
+o+=`<line x1="${X(x0)}" x2="${X(x1)}" y1="${Y(-P.L)}" y2="${Y(-P.L)}" stroke="var(--grey)" stroke-dasharray="6 5"/>`;
+const wheel=(c,th,col)=>{const pts=[[-40,203],[40,203],[40,-203],[-40,-203]].map(q=>[c[0]+q[0]*Math.cos(th)-q[1]*Math.sin(th),c[1]+q[0]*Math.sin(th)+q[1]*Math.cos(th)]);return `<polygon points="${pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="var(--${col})"/>`};
+const th=-sg*1;o+=wheel(Ki,sg<0?di:-di,'ink')+wheel(Ko,sg<0?dout:-dout,'ink')+wheel([-617,-P.L],0,'grey')+wheel([617,-P.L],0,'grey');
+if(xi!=null){for(const[K,x,c]of[[Ki,xi,'--blue'],[Ko,xo,'--green']])o+=`<line x1="${X(K[0])}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(-P.L)}" stroke="var(${c})" stroke-width="1.5"/><circle cx="${X(x)}" cy="${Y(-P.L)}" r="4.5" fill="var(${c})"/>`;
+const gap=Math.abs(xi-xo);o+=`<text x="${X((xi+xo)/2)}" y="${Y(-P.L)+22}" text-anchor="middle" font-size="13" fill="var(--ink)">兩交點相差 ${(gap/1000).toFixed(2)} m</text><text x="${X(sg*300)}" y="${Y(-P.L)-10}" text-anchor="middle" font-size="13" fill="var(--quiet)">後軸線</text>`}else o+=`<text x="${X(0)}" y="${Y(-P.L/2)}" text-anchor="middle" font-size="14" fill="var(--quiet)">直行：拖齒條位移開始轉彎</text>`;
+svg.innerHTML=o;}
+
+function readouts(){const a=angles(P,P.s);const r=solve(P,P.s);$('oIn').textContent=a.inn.toFixed(2)+'°';$('oOut').textContent=a.out.toFixed(2)+'°';const ak=ackPct(a.inn,a.out,P);$('oAck').textContent=isNaN(ak)?'—':Math.round(ak)+'%';$('oTie').textContent=r.R.tr.toFixed(2)+' mm';const Ro=a.out>0.2?P.L/Math.sin(a.out*R)/1000:NaN;$('oR').textContent=isNaN(Ro)?'—':Ro.toFixed(2)+' m';const sw=Math.abs(P.s)/(Math.PI*P.pin)*360;$('oRatio').textContent=a.inn>0.2?(sw/((a.inn+a.out)/2)).toFixed(2)+' : 1':'—';
+for(const[k,id,u,dg]of[['s','vRack',' mm',1],['ang','vAng','°',2],['arm','vArm',' mm',1],['off','vOff',' mm',1],['rk','vRk',' mm',0]])$(id).textContent=(+P[k]).toFixed(dg)+u}
+function card(){const p=PARTS.find(q=>q.k===part);$('partCard').style.borderColor=`var(${p.c==='--ink'?'--blue':p.c})`;$('partCard').innerHTML=`<h4>${p.n}</h4><dl><dt>代表什麼</dt><dd>${p.what}</dd><dt>怎麼定義</dt><dd>${p.def}</dd><dt>改它會怎樣</dt><dd>${p.eff}</dd></dl>`;$('chips').innerHTML=PARTS.map(q=>`<button data-k="${q.k}" class="${q.k===part?'on':''}">${q.n}</button>`).join('')}
+function syncSliders(){$('sRack').value=P.s;$('sAng').value=P.ang;$('sArm').value=P.arm;$('sOff').value=P.off;$('sRk').value=P.rk}
+function allTop(){readouts();drawTop();drawAck();drawCar()}
+for(const[id,k]of[['sRack','s'],['sAng','ang'],['sArm','arm'],['sOff','off'],['sRk','rk']])$(id).addEventListener('input',e=>{P[k]=+e.target.value;allTop()});
+const setPre=n=>{P={...PRE[n],s:P.s};$('pTH12').classList.toggle('on',n==='TH12');$('pTH11').classList.toggle('on',n==='TH11');syncSliders();allTop()};
+$('pTH12').onclick=()=>setPre('TH12');$('pTH11').onclick=()=>setPre('TH11');
+const pick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){part=k;card();drawTop()}};$('topSvg').addEventListener('click',pick);$('chips').addEventListener('click',pick);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playT=null;$('pPlay').onclick=()=>{if(playT){cancelAnimationFrame(playT);playT=null;$('pPlay').textContent='播放打方向';return}if(reduce){P.s=33;syncSliders();allTop();return}$('pPlay').textContent='停止';const t0=performance.now();const loop=t=>{P.s=Math.round(33*Math.sin((t-t0)/1400)*2)/2;$('sRack').value=P.s;allTop();playT=requestAnimationFrame(loop)};playT=requestAnimationFrame(loop)};
+
+/* ---------- tables ---------- */
+const tag=t=>t==='d'?'<span class="tag d">驅動</span>':t==='f'?'<span class="tag f">設計變數</span>':'<span class="tag r">從動 / 監控</span>';
+const row=r=>`<tr><td class="n"><b>${r[0]}</b></td><td class="n">${r[1]}</td><td>${tag(r[2])}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`;
+const GEO=[['D1','1097.46 mm','f','兩主銷軸點距離','兩點在前軸線上、對車身中心線對稱，標點到點距離'],['D3','80 mm','f','轉向臂長','主銷點到拉桿外球頭的線長；左右兩臂「相等」'],['D4 / D6','25°','f','轉向臂角度（往內斜）','轉向臂與縱向參考線的夾角，決定阿克曼'],['D2','380 mm','f','齒條內球頭中心距','水平線的長度'],['D5','80 mm','f','齒條到前軸線距離','齒條線到前軸水平中心線的垂直距離（已用運動學驗證）'],['D7','0 mm','d','齒條位移','齒條中點到車身中心線的距離；設計研究掃 0 到 33'],['D8','325.01 mm','r','拉桿長','拉桿兩端點的距離，由上面尺寸決定，只量測'],['D9 / D10','360° / 0°','r','輪子角度量測','兩個大圓上的角度尺寸，跟著輪子方向線變'],['尺寸4 / 尺寸5','—','r','內輪、外輪轉角（僅監控）','設計研究的輸出，對應 Excel ST geo_v3 的 T、U 欄']];
+const BUMP=[['D8','406.4 mm','f','輪胎直徑（16 吋）','輪胎圓或矩形的高度'],['D5','12.3°','f','KPI 主銷內傾角（推測）','上下外球頭連線與垂直線夾角'],['D13','1°','f','靜態 camber（推測）','輪胎中心面與垂直線夾角'],['D1、D2、D3、D4、D6、D7','162.5、157.66、251.1、72.34、35.93、271.6','f','A 臂內外點座標（推測）','各硬點到車身中心或地面的距離'],['D9、D10、D11、D12','174.8、88、401.99、107.5','f','其他硬點座標（推測）','同上；請在草圖中點尺寸看它連到哪兩個點'],['3D 草圖 D3','190 mm','f','齒條端距車身中心','= 齒條長 380 的一半'],['3D 草圖 D2','85 mm','f','齒條端前後位置（推測）','到前軸參考面的距離'],['3D 草圖 D1 / D4','55 mm','f','齒條端高度（推測）','調 bump steer 曲線斜率最直接的尺寸'],['3D 草圖 D9','334.22 mm','r','拉桿 3D 真長（推測）','空間中兩球頭距離'],['車高','97.5 → 147.5 mm','d','整車高度（靜態 122.5）','設計研究掃描的驅動尺寸'],['尺寸1','—','r','toe 角（僅監控）','輪子在俯視方向的角度，輸出到 Excel']];
+const OTHER=[['R4500','4500 mm','f','Min_Turn_Radius：髮夾彎外半徑','賽道外緣圓弧半徑'],['D6','1535 mm','f','Min_Turn_Radius：軸距','前後軸線距離'],['D5 / D7 / D8','1234 / 617 / 617 mm','f','Min_Turn_Radius：輪距與半輪距','左右輪中心距，兩半對稱'],['D3 / D2 / D4','7500 / 3000 / 1500 mm','f','Min_Turn_Radius：賽道直線段與寬度（推測）','賽道邊界線長度'],['TH11 v7 D1','1096.64 mm','f','TH11 主銷距','同 TH12 的 D1'],['TH11 v7 D6','86.5 mm','f','TH11 轉向臂長','和 MATLAB 的 0.0865 m 一致'],['TH11 v7 D7 / D8','26.30°','f','TH11 轉向臂角度','同 TH12 的 D4/D6'],['TH11 v7 D4','80 mm','f','TH11 齒條到前軸距離','同 TH12 的 D5'],['TH11 v7 D2','320 mm','r','TH11 拉桿長','運動學反算得 320.01，與此吻合'],['TH11 v7 D12','0.439°','f','推測為靜態 toe','請在檔案中確認']];
+$('tGeo').innerHTML=GEO.map(row).join('');$('tBump').innerHTML=BUMP.map(row).join('');$('tOther').innerHTML=OTHER.map(row).join('');
+
+/* ---------- bump steer (front view, sample hard points, right wheel, y outboard, z up, mm) ---------- */
+const H0={LI:[200,110],LO:[560,125],UI:[250,285],UO:[522,300],armLong:72.5};
+const B={t:0,dz:0,dy:0};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],len=a=>Math.hypot(a[0],a[1]);
+function lineX(p1,p2,p3,p4){const d=(p1[0]-p2[0])*(p3[1]-p4[1])-(p1[1]-p2[1])*(p3[0]-p4[0]);if(Math.abs(d)<1e-9)return null;const a=p1[0]*p2[1]-p1[1]*p2[0],b=p3[0]*p4[1]-p3[1]*p4[0];return[(a*(p3[0]-p4[0])-(p1[0]-p2[0])*b)/d,(a*(p3[1]-p4[1])-(p1[1]-p2[1])*b)/d]}
+const Ll=len(sub(H0.LO,H0.LI)),Lu=len(sub(H0.UO,H0.UI)),Lk=len(sub(H0.UO,H0.LO));
+const u0=mul(sub(H0.UO,H0.LO),1/Lk),n0=[u0[1],-u0[0]];
+const TOloc=[0.2*Lk,-33.8];/* along kingpin, inboard 33.8 mm (= 80·sin25°) */
+const fromLoc=(LO,u,q)=>{const n=[u[1],-u[0]];return add(LO,add(mul(u,q[0]),mul(n,-q[1]*-1)))};
+function pose(t){const z=H0.LO[1]+t;const sn=(z-H0.LI[1])/Ll;const LO=[H0.LI[0]+Ll*Math.sqrt(1-sn*sn),z];const UO=inter(H0.UI,Lu,LO,Lk,H0.UO);const u=mul(sub(UO,LO),1/Lk);const n=[u[1],-u[0]];const TO=add(LO,add(mul(u,TOloc[0]),mul(n,TOloc[1])));return{LO,UO,u,TO}}
+const P0=pose(0),IC0=lineX(H0.LI,H0.LO,H0.UI,H0.UO);
+const TIideal=(()=>{const y=190;const k=(y-P0.TO[0])/(IC0[0]-P0.TO[0]);return[y,P0.TO[1]+k*(IC0[1]-P0.TO[1])]})();
+function toeAt(t,b){const TI=[TIideal[0]+b.dy,TIideal[1]+b.dz];const Lt=len(sub(P0.TO,TI));const p=pose(t);const dzz=p.TO[1]-TI[1];const yA=TI[0]+Math.sqrt(Math.max(Lt*Lt-dzz*dzz,0));const dy=yA-p.TO[0];return{toe:Math.atan(dy/H0.armLong)/R,p,TI}}
+const cam=p=>Math.atan2(p.u[0],p.u[1])/R-Math.atan2(u0[0],u0[1])/R;
+function drawFront(){const svg=$('frontSvg');if(!svg.parentElement.clientWidth)return;const f=fitBox(svg,-40,780,-20,470,16),{X,Y,sc}=f;const r=toeAt(B.t,B);const p=r.p;const IC=lineX(H0.LI,p.LO,H0.UI,p.UO);let o='';const L=(a,b,c,w,d)=>`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="var(${c})" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''} stroke-linecap="round"/>`;
+o+=L([-40,B.t],[780,B.t],'--grey',1.25)+`<line x1="${X(0)}" y1="${Y(-20)}" x2="${X(0)}" y2="${Y(470)}" stroke="var(--grid)" stroke-width="2" stroke-dasharray="10 6"/>`;
+const wc=add(p.LO,mul(p.u,0)),ang=Math.atan2(p.u[0],p.u[1]);const camb=(1-12.3)*R+ (ang-Math.atan2(u0[0],u0[1]));const cxy=[617+ (p.LO[0]-H0.LO[0]),203+B.t];const rt=(q)=>[cxy[0]+q[0]*Math.cos(camb)+q[1]*Math.sin(camb)*0,cxy[1]+q[1]-q[0]*Math.sin(camb)*0];
+o+=`<rect x="${X(cxy[0]-95)}" y="${Y(cxy[1]+203)}" width="${190*sc}" height="${406*sc}" rx="${22*sc}" fill="color-mix(in srgb,var(--grey) 14%,transparent)" stroke="var(--grey)" stroke-width="1.25"/>`;
+if(IC){o+=L(p.LO,IC,'--green',1,'6 5')+L(p.UO,IC,'--green',1,'6 5')+L(p.TO,IC,'--orange',1,'2 4');const ix=Math.max(IC[0],-40);if(IC[0]>-40)o+=`<circle cx="${X(IC[0])}" cy="${Y(IC[1])}" r="6" fill="var(--green)"/><text x="${X(IC[0])+8}" y="${Y(IC[1])-8}" font-size="13" fill="var(--green)">瞬時中心 IC</text>`;else o+=`<text x="${X(-30)}" y="${Y(440)}" font-size="13" fill="var(--green)">← 瞬時中心 IC 在車身另一側很遠（約 ${(Math.abs(IC[0])/1000).toFixed(1)} m），綠色虛線指向它</text>`}
+o+=L(H0.LI,p.LO,'--blue',4)+L(H0.UI,p.UO,'--blue',4)+L(p.LO,p.UO,'--ink',5)+L(r.TI,p.TO,'--orange',3);
+for(const q of [H0.LI,H0.UI,p.LO,p.UO,r.TI,p.TO])o+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
+const small=svg.parentElement.clientWidth<520,fs=small?12:14;const T=(q,t,dx,dy,c,an)=>`<text x="${X(q[0])+dx}" y="${Y(q[1])+dy}" font-size="${fs}" fill="var(${c||'--ink'})" text-anchor="${an||'start'}">${t}</text>`;
+o+=T([(H0.UI[0]+p.UO[0])/2,(H0.UI[1]+p.UO[1])/2],'上 A 臂',0,-12,'--blue','middle')+T([(H0.LI[0]+p.LO[0])/2,(H0.LI[1]+p.LO[1])/2],'下 A 臂',0,22,'--blue','middle')+T(r.TI,'拉桿內點（齒條端）',-6,-12,'--orange','end')+T(p.UO,'立柱 / 主銷線',8,-8)+T([600,B.t],'地面（隨輪子移動）',0,18,'--quiet');
+svg.innerHTML=o;}
+function drawToe(){const svg=$('toeSvg');if(!svg.parentElement.clientWidth)return;const W=svg.parentElement.clientWidth,H=svg.parentElement.clientHeight,l=52,rr=14,t=12,b=34;const pts=[];let mx=0.2;for(let x=-30;x<=30;x+=1){const v=toeAt(x,B).toe;pts.push([x,v]);mx=Math.max(mx,Math.abs(v))}mx=Math.ceil(mx*10)/10;const X=v=>l+(v+30)/60*(W-l-rr),Y=v=>t+(mx-v)/(2*mx)*(H-t-b);let o='';for(const v of[-30,-15,0,15,30])o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H-b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-b+16}" text-anchor="middle" font-size="13" fill="var(--quiet)">${v}</text>`;for(const v of[-mx,0,mx])o+=`<line x1="${l}" x2="${W-rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v?'--grid':'--grey'})"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--quiet)">${v.toFixed(1)}°</text>`;o+=`<text x="${W-rr}" y="${H-4}" text-anchor="end" font-size="13" fill="var(--quiet)">行程 mm</text>`;o+=`<path d="${pts.map((q,i)=>(i?'L':'M')+X(q[0])+' '+Y(q[1])).join('')}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;const c=toeAt(B.t,B).toe;o+=`<circle cx="${X(B.t)}" cy="${Y(c)}" r="6" fill="var(--orange)"/>`;svg.innerHTML=o}
+function allBump(){const r=toeAt(B.t,B);$('oToe').textContent=(r.toe>=0?'+':'')+r.toe.toFixed(3)+'°';let m=0;for(let x=-25;x<=25;x++)m=Math.max(m,Math.abs(toeAt(x,B).toe));$('oToeMax').textContent=m.toFixed(3)+'°';$('oCam').textContent=cam(r.p).toFixed(2)+'°';$('vTr').textContent=B.t.toFixed(1)+' mm';$('vDz').textContent=B.dz.toFixed(1)+' mm';$('vDy').textContent=B.dy.toFixed(0)+' mm';drawFront();drawToe()}
+for(const[id,k]of[['sTr','t'],['sDz','dz'],['sDy','dy']])$(id).addEventListener('input',e=>{B[k]=+e.target.value;allBump()});
+$('bReset').onclick=()=>{B.dz=0;B.dy=0;$('sDz').value=0;$('sDy').value=0;allBump()};
+let bT=null;$('bPlay').onclick=()=>{if(bT){cancelAnimationFrame(bT);bT=null;$('bPlay').textContent='播放上下跳動';return}if(reduce){B.t=25;$('sTr').value=25;allBump();return}$('bPlay').textContent='停止';const t0=performance.now();const lp=t=>{B.t=Math.round(30*Math.sin((t-t0)/900)*2)/2;$('sTr').value=B.t;allBump();bT=requestAnimationFrame(lp)};bT=requestAnimationFrame(lp)};
+
+B.dz=8;B.t=20;
+$('sTr').value=B.t;$('sDz').value=B.dz;$('sDy').value=B.dy;
+syncSliders();card();
+const ro=new ResizeObserver(()=>{allTop();allBump()});for(const id of['topFig','ackFig','carFig','frontFig','toeFig'])ro.observe($(id));
+allTop();allBump();
+
+})();
+</script>
+<script>
+/* ===== 分頁 2 程式 ===== */
+(function(){
+
+const $=id=>document.getElementById(id);
+const D=Math.PI/180;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>mul(a,1/len(a));
+const f1=(v,d=1)=>Number.isFinite(v)?(v<0?'−':'')+Math.abs(v).toFixed(d):'—';
+const sg=(v,d=1)=>Number.isFinite(v)?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d):'—';
+
+const NAMES={lf:'下 A 臂前內點',lr:'下 A 臂後內點',lbj:'下球頭',uf:'上 A 臂前內點',ur:'上 A 臂後內點',ubj:'上球頭',tri:'拉桿內點（齒條端）',tro:'拉桿外點（轉向臂）',wc:'輪心'};
+let M=null;
+
+/* ---------- kinematics ---------- */
+function circ(P,A,B){const u=nrm(sub(B,A));const C=add(A,mul(u,dot(sub(P,A),u)));const r0=sub(P,C),rho=len(r0),v1=mul(r0,1/rho),v2=crs(u,v1);return{C,rho,v1,v2}}
+const onC=(c,t)=>add(c.C,add(mul(c.v1,c.rho*Math.cos(t)),mul(c.v2,c.rho*Math.sin(t))));
+function solveC(c,T,L,near){const Dv=sub(c.C,T);const A=2*c.rho*dot(Dv,c.v1),B=2*c.rho*dot(Dv,c.v2),K=L*L-dot(Dv,Dv)-c.rho*c.rho,R=Math.hypot(A,B);if(Math.abs(K)>R)return NaN;const b=Math.atan2(B,A),d=Math.acos(K/R);const w=x=>Math.atan2(Math.sin(x-near),Math.cos(x-near));const t1=b+d,t2=b-d;return Math.abs(w(t1))<Math.abs(w(t2))?near+w(t1):near+w(t2)}
+function build(){const h=S.hp;const e1=nrm(sub(h.ubj,h.lbj));const t=sub(h.tro,h.lbj);const a1=dot(t,e1);const e2=nrm(sub(t,mul(e1,a1)));const e3=crs(e1,e2);const a2=dot(t,e2);const w=sub(h.wc,h.lbj);const c=S.cam*D,b=-(S.toe||0)*D;const ax=[-Math.sin(b)*Math.cos(c),Math.cos(b)*Math.cos(c),-Math.sin(c)];
+ M={h,cl:circ(h.lbj,h.lf,h.lr),cu:circ(h.ubj,h.uf,h.ur),d0:len(sub(h.ubj,h.lbj)),e2,a1,a2,wl:[dot(w,e1),dot(w,e2),dot(w,e3)],al:[dot(ax,e1),dot(ax,e2),dot(ax,e3)],Ltr:len(sub(h.tro,h.tri)),th:0}}
+function pose(tL,ry){const h=M.h;const lbj=onC(M.cl,tL);const tU=solveC(M.cu,lbj,M.d0,0);if(!Number.isFinite(tU))return null;const ubj=onC(M.cu,tU);const e1=nrm(sub(ubj,lbj));const r2=nrm(sub(M.e2,mul(e1,dot(M.e2,e1))));const r3=crs(e1,r2);const C=add(lbj,mul(e1,M.a1));const tri=[h.tri[0],h.tri[1]+ry,h.tri[2]];
+ const ph=solveC({C,rho:M.a2,v1:r2,v2:r3},tri,M.Ltr,0);if(!Number.isFinite(ph))return null;const e2=add(mul(r2,Math.cos(ph)),mul(r3,Math.sin(ph)));const e3=crs(e1,e2);
+ const L3=(v)=>add(add(mul(e1,v[0]),mul(e2,v[1])),mul(e3,v[2]));return{lbj,ubj,e1,tri,tro:add(C,mul(e2,M.a2)),wc:add(lbj,L3(M.wl)),a:L3(M.al)}}
+function solve(tr,ry){const z0=M.h.wc[2]+tr;let t=M.th,p=null;for(let i=0;i<12;i++){p=pose(t,ry);if(!p)return null;const f=p.wc[2]-z0;if(Math.abs(f)<1e-6)break;const q=pose(t+1e-4,ry);if(!q)return null;const dz=(q.wc[2]-p.wc[2])/1e-4;if(Math.abs(dz)<1e-9)return null;t-=f/dz}M.th=t;return meas(p)}
+function meas(p){const a=p.a;const del=Math.atan2(-a[0],a[1])/D;const cam=-Math.asin(a[2])/D;const dn=nrm(add([0,0,-1],mul(a,a[2])));const cp=add(p.wc,mul(dn,S.R));const e=p.e1;const t=(cp[2]-p.lbj[2])/e[2];const ip=add(p.lbj,mul(e,t));
+ return{...p,del,toe:-del,cam,cp,ip,kpi:Math.atan2(-e[1],e[2])/D,cas:Math.atan2(-e[0],e[2])/D,scr:cp[1]-ip[1],trl:ip[0]-cp[0]}}
+const at=(tr,ry)=>{const t0=M.th;const r=solve(tr,ry);if(!r)M.th=t0;return r};
+function curve(ry){const out=[];const save=M.th;M.th=0;const z=at(0,ry);for(let tr=-35;tr<=35.001;tr+=1){M.th=0;const r=at(tr,ry);out.push(r&&z?{tr,dt:r.toe-z.toe,cam:r.cam,r}:{tr,dt:NaN,cam:NaN})}M.th=save;return out}
+function stats(c){const mid=c.find(p=>p.tr===0);let mx=0;for(const p of c)if(Math.abs(p.tr)<=25&&Number.isFinite(p.dt))mx=Math.max(mx,Math.abs(p.dt));const a=c.find(p=>p.tr===-1),b=c.find(p=>p.tr===1);return{mx,slope:(b.dt-a.dt)/2*1000,mid}}
+function cost(){M.th=0;const z=at(0,0);if(!z)return 1e9;let mx=0;for(let tr=-25;tr<=25;tr+=5){M.th=0;const r=at(tr,0);if(!r)return 1e9;mx=Math.max(mx,Math.abs(r.toe-z.toe))}return mx}
+
+/* ---------- design parameters -> hardpoints ---------- */
+const DF=[
+ {g:'dfWheel',k:'track',n:'輪距（輪心）',u:'mm',st:1},
+ {g:'dfWheel',k:'R',n:'輪胎負載半徑',u:'mm',st:0.5},
+ {g:'dfWheel',k:'L',n:'軸距',u:'mm',st:1},
+ {g:'dfWheel',k:'cam',n:'靜態 camber',u:'°',st:0.1,h:'負 = 上緣往車內'},
+ {g:'dfWheel',k:'toe',n:'靜態 toe',u:'°',st:0.05,h:'正 = toe-in（單輪）'},
+ {g:'dfWheel',k:'kpi',n:'KPI 主銷內傾',u:'°',st:0.1},
+ {g:'dfWheel',k:'cas',n:'caster 後傾',u:'°',st:0.1},
+ {g:'dfWheel',k:'scr',n:'scrub radius',u:'mm',st:0.5,h:'正 = 主銷地面交點在接地點內側'},
+ {g:'dfWheel',k:'trl',n:'機械拖曳距',u:'mm',st:0.5,h:'正 = 主銷地面交點在接地點前方'},
+ {g:'dfSusp',k:'zL',n:'下球頭高度',u:'mm',st:0.5},
+ {g:'dfSusp',k:'zU',n:'上球頭高度',u:'mm',st:0.5},
+ {g:'dfSusp',k:'liy',n:'下 A 臂內點 y',u:'mm',st:0.5,h:'距車身中心線'},
+ {g:'dfSusp',k:'liz',n:'下 A 臂內點高度',u:'mm',st:0.5},
+ {g:'dfSusp',k:'lsp',n:'下 A 臂內點前後半距',u:'mm',st:1},
+ {g:'dfSusp',k:'uiy',n:'上 A 臂內點 y',u:'mm',st:0.5},
+ {g:'dfSusp',k:'uiz',n:'上 A 臂內點高度',u:'mm',st:0.5},
+ {g:'dfSusp',k:'usp',n:'上 A 臂內點前後半距',u:'mm',st:1},
+ {g:'dfSteer',k:'rk',n:'齒條內球頭間距 D2',u:'mm',st:1},
+ {g:'dfSteer',k:'rx',n:'齒條 x 位置 D5',u:'mm',st:0.5,h:'負 = 在前軸後方（後置轉向臂）'},
+ {g:'dfSteer',k:'rz',n:'齒條高度',u:'mm',st:0.5,h:'= 拉桿內點高度，決定 bump steer 斜率'},
+ {g:'dfSteer',k:'stroke',n:'齒條單邊行程',u:'mm',st:0.5},
+ {g:'dfSteer',k:'pd',n:'小齒輪節圓直徑',u:'mm',st:0.1,h:'每轉齒條走 π·d'},
+ {g:'dfSteer',k:'arm',n:'轉向臂長 D3',u:'mm',st:0.5,h:'主銷軸到拉桿外點的水平距離'},
+ {g:'dfSteer',k:'ang',n:'轉向臂角度 D4',u:'°',st:0.1,h:'相對縱向往車內斜，主要決定阿克曼'},
+ {g:'dfSteer',k:'az',n:'拉桿外點高度',u:'mm',st:0.5}];
+const DDEF={track:1234,R:203,L:1535,cam:-1,toe:0,kpi:8,cas:5,scr:12,trl:10,zL:120,zU:300,liy:230,liz:107,lsp:150,uiy:300,uiz:265,usp:130,rk:430,rx:-80,rz:141,stroke:33,pd:25,arm:80,ang:20,az:150};
+let DS={...DDEF};
+function gen(d){const c=d.cam*D;const wc=[0,d.track/2,d.R];const ax=[0,Math.cos(c),-Math.sin(c)];const dn=nrm(add([0,0,-1],mul(ax,ax[2])));const cp=add(wc,mul(dn,d.R));
+ const e=nrm([-Math.tan(d.cas*D),-Math.tan(d.kpi*D),1]);const G=[cp[0]+d.trl,cp[1]-d.scr,cp[2]];const Pz=z=>add(G,mul(e,(z-G[2])/e[2]));
+ const lbj=Pz(d.zL),ubj=Pz(d.zU),A=Pz(d.az);const a=d.ang*D;const dir=[d.rx<0?-Math.cos(a):Math.cos(a),-Math.sin(a),0];const r3=v=>v.map(x=>+x.toFixed(3));
+ return{hp:{lf:r3([lbj[0]+d.lsp,d.liy,d.liz]),lr:r3([lbj[0]-d.lsp,d.liy,d.liz]),lbj:r3(lbj),uf:r3([ubj[0]+d.usp,d.uiy,d.uiz]),ur:r3([ubj[0]-d.usp,d.uiy,d.uiz]),ubj:r3(ubj),tri:[d.rx,d.rk/2,d.rz],tro:r3(add(A,mul(dir,d.arm))),wc},R:d.R,cam:d.cam,toe:d.toe,L:d.L,G}}
+function back(){build();const save=M.th;M.th=0;const z=at(0,0);M.th=save;if(!z)return;const h=S.hp;const e=nrm(sub(h.ubj,h.lbj));const A=add(h.lbj,mul(e,(h.tro[2]-h.lbj[2])/e[2]));const v=sub(h.tro,A);const r1=x=>+x.toFixed(2);
+ Object.assign(DS,{track:r1(2*h.wc[1]),R:S.R,L:S.L,cam:S.cam,toe:S.toe,kpi:r1(z.kpi),cas:r1(z.cas),scr:r1(z.scr),trl:r1(z.trl),zL:r1(h.lbj[2]),zU:r1(h.ubj[2]),liy:r1((h.lf[1]+h.lr[1])/2),liz:r1((h.lf[2]+h.lr[2])/2),lsp:r1((h.lf[0]-h.lr[0])/2),uiy:r1((h.uf[1]+h.ur[1])/2),uiz:r1((h.uf[2]+h.ur[2])/2),usp:r1((h.uf[0]-h.ur[0])/2),rk:r1(2*h.tri[1]),rx:r1(h.tri[0]),rz:r1(h.tri[2]),arm:r1(Math.hypot(v[0],v[1])),ang:r1(Math.atan2(Math.abs(v[1]),Math.abs(v[0]))/D),az:r1(h.tro[2])})}
+const EX=gen(DDEF);
+let S=JSON.parse(JSON.stringify(EX));
+let manual=false;
+function markManual(){if(manual)return;manual=true;$('dMsg').className='msg';$('dMsg').textContent='硬點已被直接修改，左邊的設計參數不再完全對應。按「從目前硬點反推」可以更新。'}
+
+/* ---------- roads ---------- */
+const per=(x,p)=>((x%p)+p)%p;
+const ROADS=[
+ {n:'單一凸塊 25 mm',f:x=>{const p=per(x,5);return p<0.5?12.5*(1-Math.cos(2*Math.PI*p/0.5)):0}},
+ {n:'坑洞 −20 mm',f:x=>{const p=per(x,5);return p<0.6?-10*(1-Math.cos(2*Math.PI*p/0.6)):0}},
+ {n:'路緣 30 mm',f:x=>{const p=per(x,6);return p<0.12?250*p:p<0.62?30:p<0.74?30-250*(p-0.62):0}},
+ {n:'連續起伏 ±15 mm',f:x=>15*Math.sin(2*Math.PI*x/1.6)},
+ {n:'碎石路',f:x=>5*Math.sin(x*2.9)+5*Math.sin(x*7.1+1)+3.5*Math.sin(x*13.7+2)+2*Math.sin(x*29.3)}];
+$('sRoad').innerHTML=ROADS.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
+const road=x=>Math.max(-35,Math.min(35,ROADS[+$('sRoad').value].f(x)));
+
+/* ---------- colours for canvas ---------- */
+let C={};const probe=document.createElement('span');probe.style.display='none';document.getElementById('pg-dyn').appendChild(probe);
+function readC(){for(const k of ['bg','ink','quiet','rule','tie','arm','axis','road','steel','tyre','rim','paper','pgrid','panel']){probe.style.color=`var(--${k})`;C[k]=getComputedStyle(probe).color}}
+const alpha=(c,a)=>c.replace(/rgba?\(([^)]+)\)/,(m,v)=>`rgba(${v.split(',').slice(0,3).join(',')},${a})`);
+readC();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readC();dirty=true});
+const mo=new MutationObserver(()=>{readC();dirty=true});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- state ---------- */
+const st={pos:0,playRoad:true,playSteer:false,t:0,tr:0,rack:0,hist:[],yaw:38,pitch:20,view:'iso'};
+let dirty=true,cur=null,cz=null,curveNow=[],curve0=[],ack=null,lastRack=NaN,err='';
+const VIEWS={iso:[38,20],front:[0,0],side:[90,0],top:[0,89.5]};
+
+/* ---------- 3D view ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+function sizeCv(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);const W=Math.max(1,Math.round(r.width*d)),H=Math.max(1,Math.round(r.height*d));if(c.width!==W||c.height!==H){c.width=W;c.height=H}return{W:r.width,H:r.height,d}}
+function cam(W,H){const y=st.yaw*D,p=st.pitch*D;const c=[Math.cos(p)*Math.cos(y),Math.cos(p)*Math.sin(y),Math.sin(p)],r=[-Math.sin(y),Math.cos(y),0],u=[-Math.sin(p)*Math.cos(y),-Math.sin(p)*Math.sin(y),Math.cos(p)];const T=[-40,430,170];const s=Math.min(W/980,H/600);return q=>{const v=sub(q,T);return[W/2+s*dot(v,r),H*0.53-s*dot(v,u),dot(v,c)]}}
+function draw3d(){const{W,H,d}=sizeCv(cv);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);if(!cur)return;const P=cam(W,H);const p=cur,h=M.h;
+ const ln=(a,b,col,w,dash)=>{const A=P(a),B=P(b);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineCap='round';ctx.stroke();ctx.setLineDash([])};
+ const dotp=(a,r,col,ring)=>{const A=P(a);ctx.beginPath();ctx.arc(A[0],A[1],r,0,7);ctx.fillStyle=col;ctx.fill();if(ring){ctx.strokeStyle=ring;ctx.lineWidth=1.5;ctx.stroke()}};
+ const poly=(pts,fill,stroke,w)=>{ctx.beginPath();pts.forEach((q,i)=>{const A=P(q);i?ctx.lineTo(A[0],A[1]):ctx.moveTo(A[0],A[1])});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1;ctx.stroke()}};
+ // ground grid (body-fixed fixture plate)
+ for(let x=-600;x<=600;x+=100)ln([x,60,0],[x,800,0],alpha(C.rule,.7),1);
+ for(let y=100;y<=800;y+=100)ln([-600,y,0],[600,y,0],alpha(C.rule,.7),1);
+ // road plate under the tyre
+ const gz=x=>st.playRoad?road(st.pos+x/1000):st.tr;const y1=p.cp[1]-110,y2=p.cp[1]+110;const xs=[];for(let x=-600;x<=600;x+=15)xs.push(x);
+ poly([...xs.map(x=>[x,y1,gz(x)]),...xs.slice().reverse().map(x=>[x,y2,gz(x)])],alpha(C.road,.22),null);
+ for(const yy of [y1,y2]){ctx.beginPath();xs.forEach((x,i)=>{const A=P([x,yy,gz(x)]);i?ctx.lineTo(A[0],A[1]):ctx.moveTo(A[0],A[1])});ctx.strokeStyle=C.road;ctx.lineWidth=2;ctx.stroke()}
+ // frame nodes
+ ln(h.lf,h.lr,C.steel,5);ln(h.uf,h.ur,C.steel,5);ln(h.lf,h.uf,alpha(C.steel,.6),3);ln(h.lr,h.ur,alpha(C.steel,.6),3);
+ // rack
+ const rk=p.tri;ln([rk[0],40,rk[2]],[rk[0],rk[1]-55,rk[2]],C.steel,9);ln([rk[0],rk[1]-90,rk[2]],rk,C.ink,4);
+ // wheel with magnified toe
+ const mag=+$('sMag').value;const extra=(mag-1)*(p.del-cz.del)*D;const ca=Math.cos(extra),sa=Math.sin(extra);const a=[p.a[0]*ca-p.a[1]*sa,p.a[0]*sa+p.a[1]*ca,p.a[2]];
+ const hd=nrm([a[1],-a[0],0]);const up=nrm(crs(hd,a));const Wt=180,R=S.R;
+ const ring=(off,r)=>{const o=[];for(let i=0;i<48;i++){const t=i/48*2*Math.PI;o.push(add(add(p.wc,mul(a,off)),add(mul(hd,r*Math.cos(t)),mul(up,r*Math.sin(t)))))}return o};
+ const inn=ring(-Wt/2,R),out=ring(Wt/2,R);const far=P(add(p.wc,mul(a,-1)))[2]<P(add(p.wc,mul(a,1)))[2];
+ const [f,n]=far?[inn,out]:[out,inn];poly(f,C.tyre,null);
+ for(let i=0;i<48;i++){const j=(i+1)%48;poly([f[i],f[j],n[j],n[i]],C.tyre,alpha(C.tyre,1),1)}
+ poly(n,C.tyre,alpha(C.ink,.5),1);poly(ring(far?Wt/2+1:-Wt/2-1,R*.63),alpha(C.rim,.95),alpha(C.ink,.35),1);
+ // heading reference (at zero travel) and live heading
+ const h0d=cz.del*D;const hz=[Math.cos(h0d),Math.sin(h0d),0];ln(p.wc,add(p.wc,mul(hz,520)),C.steel,1.5,[6,5]);
+ ln(p.wc,add(p.wc,mul(hd,520)),C.tie,2.5);
+ // upright
+ poly([p.lbj,p.ubj,p.tro],alpha(C.steel,.35),C.ink,1.5);ln(add(mul(p.lbj,.5),mul(p.ubj,.5)),p.wc,C.ink,4);
+ // steering axis to ground
+ ln(add(p.ubj,mul(p.e1,70)),p.ip,C.axis,2,[8,5]);dotp(p.ip,4.5,C.axis);dotp(p.cp,4.5,C.bg,C.ink);
+ ln(p.ip,[p.ip[0],p.cp[1],p.ip[2]],C.axis,1.5);ln([p.ip[0],p.cp[1],p.ip[2]],p.cp,C.axis,1.5);
+ // arms + tie rod
+ ln(h.lf,p.lbj,C.arm,5);ln(h.lr,p.lbj,C.arm,5);ln(h.uf,p.ubj,C.arm,5);ln(h.ur,p.ubj,C.arm,5);
+ ln(p.tri,p.tro,C.tie,6);
+ for(const q of [h.lf,h.lr,h.uf,h.ur])dotp(q,4,C.bg,C.steel);for(const q of [p.lbj,p.ubj])dotp(q,5,C.bg,C.arm);for(const q of [p.tri,p.tro])dotp(q,5,C.bg,C.tie);
+ ctx.font='13px Barlow, "Noto Sans TC", sans-serif';ctx.fillStyle=C.tie;const tp=P(add(p.wc,mul(hd,520)));ctx.fillText(`toe ×${mag}`,tp[0]+6,tp[1]-6);
+}
+
+/* ---------- strip chart ---------- */
+const sc=$('sc'),sx=sc.getContext('2d');
+let toeScale=0.1;
+function drawStrip(){const{W,H,d}=sizeCv(sc);sx.setTransform(d,0,0,d,0,0);sx.clearRect(0,0,W,H);const L=W<520?64:96,span=W<520?2.5:4;const lanes=[{k:'tr',n:'行程 mm',s:35,c:C.road,f:v=>f1(v,0)},{k:'dt',n:'toe °',s:toeScale,c:C.tie,f:v=>sg(v,3)},{k:'dc',n:'Δcamber °',s:2,c:C.arm,f:v=>sg(v,2)}];const lh=(H-22)/3;
+ sx.strokeStyle=C.pgrid;sx.lineWidth=1;const now=st.pos;
+ for(let m=Math.ceil((now-span)*4)/4;m<=now;m+=0.25){const x=L+(W-L-8)*(1-(now-m)/span);sx.beginPath();sx.moveTo(x,4);sx.lineTo(x,H-20);sx.globalAlpha=Math.abs(m-Math.round(m))<1e-6?1:.45;sx.stroke();sx.globalAlpha=1;if(Math.abs(m-Math.round(m))<1e-6){sx.fillStyle=C.quiet;sx.font='13px Barlow, sans-serif';sx.fillText(`${Math.round(m)} m`,x-10,H-5)}}
+ lanes.forEach((ln,i)=>{const y0=4+i*lh,yc=y0+lh/2;sx.strokeStyle=C.pgrid;sx.beginPath();sx.moveTo(L,yc);sx.lineTo(W-8,yc);sx.stroke();sx.beginPath();sx.moveTo(L,y0+lh);sx.lineTo(W-8,y0+lh);sx.stroke();
+  sx.fillStyle=C.ink;sx.font='600 13px Barlow, "Noto Sans TC", sans-serif';sx.fillText(ln.n,8,yc-2);sx.fillStyle=C.quiet;sx.font='13px Barlow, sans-serif';sx.fillText('±'+(ln.k==='dt'?ln.s.toFixed(3):ln.s),8,yc+14);
+  sx.beginPath();let started=false;for(const q of st.hist){const x=L+(W-L-8)*(1-(now-q.pos)/span);if(x<L)continue;const v=q[ln.k];const y=yc-Math.max(-1,Math.min(1,v/ln.s))*(lh/2-5);started?sx.lineTo(x,y):(sx.moveTo(x,y),started=true)}sx.strokeStyle=ln.c;sx.lineWidth=2;sx.stroke();
+  const last=st.hist[st.hist.length-1];if(last){const v=last[ln.k];const y=yc-Math.max(-1,Math.min(1,v/ln.s))*(lh/2-5);sx.beginPath();sx.arc(W-8,y,4,0,7);sx.fillStyle=ln.c;sx.fill()}});
+}
+
+/* ---------- SVG charts ---------- */
+const niceMax=v=>{const c=[0.01,0.02,0.05,0.1,0.2,0.25,0.5,1,2,5,10];return c.find(x=>x>=v*1.08)||Math.ceil(v)};
+function xyChart(svg,series,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const m={l:58,r:16,t:14,b:36};const X=v=>m.l+(v+35)/70*(W-m.l-m.r);const Y=v=>m.t+(o.y1-v)/(o.y1-o.y0)*(H-m.t-m.b);let s='';
+ s+=`<rect x="${X(-25)}" y="${m.t}" width="${X(25)-X(-25)}" height="${H-m.t-m.b}" fill="var(--panel)"/>`;
+ for(const t of o.yt)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)" ${t===0?'stroke-width="1.5"':''}/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${o.fmt(t)}</text>`;
+ for(const t of (W<420?[-30,0,30]:[-30,-20,-10,0,10,20,30]))s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${H-m.b}" y2="${H-m.b+5}" stroke="var(--quiet)"/><text x="${X(t)}" y="${H-m.b+19}" text-anchor="middle">${t}</text>`;
+ s+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">行程 mm（正 = 壓縮）</text><text x="${X(0)+6}" y="${m.t+14}">±25 mm 區</text>`;
+ for(const se of series){const pts=se.d.filter(p=>Number.isFinite(p[1])).map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');s+=`<polyline points="${pts}" fill="none" stroke="var(${se.c})" stroke-width="${se.w||2.5}" ${se.dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`}
+ if(o.mk&&Number.isFinite(o.mk[1]))s+=`<circle cx="${X(o.mk[0])}" cy="${Y(Math.max(o.y0,Math.min(o.y1,o.mk[1])))}" r="5.5" fill="var(--bg)" stroke="var(${o.mkc})" stroke-width="2.5"/>`;
+ svg.innerHTML=s}
+function drawToe(){const c=curveNow,c0=curve0;let mx=0;for(const p of [...c,...c0])if(Number.isFinite(p.dt))mx=Math.max(mx,Math.abs(p.dt));const y=niceMax(Math.max(mx,0.02));toeScale=y;
+ const ser=[];if(Math.abs(st.rack)>0.4)ser.push({d:c0.map(p=>[p.tr,p.dt]),c:'--steel',w:1.5,dash:1});ser.push({d:c.map(p=>[p.tr,p.dt]),c:'--tie'});
+ xyChart($('gToe'),ser,{y0:-y,y1:y,yt:[-y,-y/2,0,y/2,y],fmt:v=>sg(v,y<0.05?3:2)+'°',mk:[st.tr,cur?cur.toe-cz.toe:NaN],mkc:'--tie'})}
+function drawCam(){const c=curveNow.filter(p=>Number.isFinite(p.cam));if(!c.length){$('gCam').innerHTML='';return}let lo=Math.min(...c.map(p=>p.cam)),hi=Math.max(...c.map(p=>p.cam));lo=Math.floor(lo*2)/2-0.5;hi=Math.ceil(hi*2)/2+0.5;const step=(hi-lo)>4?1:0.5;const yt=[];for(let v=lo;v<=hi+1e-9;v+=step)yt.push(+v.toFixed(2));
+ xyChart($('gCam'),[{d:curveNow.map(p=>[p.tr,p.cam]),c:'--arm'}],{y0:lo,y1:hi,yt,fmt:v=>sg(v,1)+'°',mk:[st.tr,cur?cur.cam:NaN],mkc:'--arm'})}
+function line2(p1,p2,q1,q2){const d1=[p2[0]-p1[0],p2[1]-p1[1]],d2=[q2[0]-q1[0],q2[1]-q1[1]];const den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)<1e-9)return null;const t=((q1[0]-p1[0])*d2[1]-(q1[1]-p1[1])*d2[0])/den;return[p1[0]+t*d1[0],p1[1]+t*d1[1]]}
+function drawFv(){const svg=$('gFv'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!cur)return;const h=M.h,p=cur;const yz=q=>[q[1],q[2]];const onAx=(A,B,x)=>{const t=(x-A[0])/(B[0]-A[0]);return add(A,mul(sub(B,A),t))};
+ const L1=yz(p.lbj),L2=yz(onAx(h.lf,h.lr,p.lbj[0])),U1=yz(p.ubj),U2=yz(onAx(h.uf,h.ur,p.ubj[0])),T1=yz(p.tro),T2=yz(p.tri);const ic=line2(L1,L2,U1,U2);
+ const icOK=ic&&Math.abs(ic[0])<6000;let gap=NaN;if(icOK){const t=(ic[0]-T1[0])/(T2[0]-T1[0]);gap=T1[1]+t*(T2[1]-T1[1])-ic[1]}
+ const pts=[L1,U1,T1,T2,L2,U2,[p.wc[1]+120,0],[p.wc[1]+120,420]];if(icOK)pts.push(ic);const y0=Math.min(...pts.map(q=>q[0]))-40,y1=Math.max(...pts.map(q=>q[0]))+40,z0=Math.min(0,...pts.map(q=>q[1]))-30,z1=Math.max(...pts.map(q=>q[1]))+40;
+ const sc=Math.min((W-24)/(y1-y0),(H-24)/(z1-z0));const ox=(W-(y1-y0)*sc)/2,oy=(H-(z1-z0)*sc)/2;const X=y=>ox+(y-y0)*sc,Y=z=>H-oy-(z-z0)*sc;let s='';
+ s+=`<line x1="0" x2="${W}" y1="${Y(p.cp[2])}" y2="${Y(p.cp[2])}" stroke="var(--road)" stroke-width="2"/>`;
+ if(y0<0)s+=`<line x1="${X(0)}" x2="${X(0)}" y1="8" y2="${H-8}" stroke="var(--rule)" stroke-dasharray="8 6"/><text x="${X(0)+5}" y="20">車身中心</text>`;
+ const tw=180,tc=p.wc[1];s+=`<rect x="${X(tc-tw/2)}" y="${Y(p.wc[2]+S.R)}" width="${tw*sc}" height="${2*S.R*sc}" rx="${6}" fill="none" stroke="var(--tyre)" stroke-width="1.5"/>`;
+ const seg=(a,b,c,w,da)=>`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="var(${c})" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''} stroke-linecap="round"/>`;
+ if(icOK){s+=seg(L1,ic,'--arm',1,'5 5')+seg(U1,ic,'--arm',1,'5 5')+seg(T1,[ic[0],T1[1]+(ic[0]-T1[0])/(T2[0]-T1[0])*(T2[1]-T1[1])],'--tie',1.25,'3 4')}
+ s+=seg(L1,L2,'--arm',4)+seg(U1,U2,'--arm',4)+seg(T1,T2,'--tie',4)+seg(L1,U1,'--ink',2.5);
+ if(icOK)s+=`<circle cx="${X(ic[0])}" cy="${Y(ic[1])}" r="6" fill="var(--bg)" stroke="var(--axis)" stroke-width="2.5"/><text x="${X(ic[0])+(ic[0]<p.wc[1]?10:-10)}" y="${Y(ic[1])-10}" text-anchor="${ic[0]<p.wc[1]?'start':'end'}">IC</text>`;
+ svg.innerHTML=s;
+ $('cFv').textContent=icOK?`IC 在 y = ${f1(ic[0],0)} mm、z = ${f1(ic[1],0)} mm（前視擺臂長 ${f1(p.cp[1]-ic[0],0)} mm）。拉桿延長線在 IC 處${Math.abs(gap)<0.5?'幾乎正好通過':`${gap>0?'高':'低'}了 ${f1(Math.abs(gap),1)} mm`}。`:'上下 A 臂前視平行，IC 在無窮遠。'}
+function drawAck(){const svg=$('gAck'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!ack)return;const T=M.h.wc[1],L=S.L;const y0=-T-260,y1=T+260;const x0=-L-200,x1=300;
+ const sc=Math.min((W-20)/(y1-y0),(H-20)/(x1-x0));const ox=(W-(y1-y0)*sc)/2,oy=(H-(x1-x0)*sc)/2;const X=y=>W-ox-(y-y0)*sc,Y=x=>oy+(x1-x)*sc;let s='';
+ s+=`<line x1="${X(-T-200)}" x2="${X(T+200)}" y1="${Y(-L)}" y2="${Y(-L)}" stroke="var(--steel)" stroke-width="1.5"/>`;
+ const tyre=(y,xc,dl,col)=>{const c=Math.cos(dl*D),si=Math.sin(dl*D);const pts=[[-203,-90],[203,-90],[203,90],[-203,90]].map(([a,b])=>[xc+a*c-b*si,y+a*si+b*c]);return`<polygon points="${pts.map(q=>X(q[1])+','+Y(q[0])).join(' ')}" fill="${col}" stroke="var(--tyre)" stroke-width="1.25"/>`};
+ for(const y of [T,-T])s+=tyre(y,-L,0,'color-mix(in srgb,var(--tyre) 18%,transparent)');
+ s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${Y(250)}" y2="${Y(-L-150)}" stroke="var(--rule)" stroke-dasharray="8 6"/>`;
+ const wl=[{y:T,d:ack.dL},{y:-T,d:ack.dR}];const hits=[];
+ for(const w of wl){s+=tyre(w.y,0,w.d,'color-mix(in srgb,var(--tie) 16%,transparent)');if(Math.abs(w.d)>0.3){const t=Math.tan(w.d*D);const yy=w.y+L/t;hits.push(yy);const far=Math.max(-3000,Math.min(3000,yy));s+=`<line x1="${X(w.y)}" y1="${Y(0)}" x2="${X(far)}" y2="${Y(-(far-w.y)*t)}" stroke="var(--axis)" stroke-width="1.25" stroke-dasharray="6 5"/>`}}
+ for(const yy of hits)if(Math.abs(yy)<y1+400)s+=`<circle cx="${X(yy)}" cy="${Y(-L)}" r="4.5" fill="var(--axis)"/>`;
+ s+=`<text x="${X(0)}" y="${Y(250)-2}" text-anchor="middle">車頭</text>`;svg.innerHTML=s;
+ const i=Math.max(Math.abs(ack.dL),Math.abs(ack.dR)),o=Math.min(Math.abs(ack.dL),Math.abs(ack.dR));$('cAck').textContent=i<0.3?'拖「齒條位移」或按「方向盤擺動」看兩條輪軸延長線在後軸上的交點。':`內輪 ${f1(i,2)}°、外輪 ${f1(o,2)}°，理想外輪 ${f1(ack.oi,2)}°，阿克曼 ${f1(ack.pct,0)}%。兩個綠點離得越遠，內輪越被拖著走。輪距 ${f1(2*T,0)} mm、軸距 ${f1(L,0)} mm。`}
+
+/* ---------- recompute ---------- */
+function recompute(){build();curve0=curve(0);curveNow=Math.abs(st.rack)>0.01?curve(-st.rack):curve0;lastRack=st.rack;
+ const save=M.th;M.th=0;const l=at(0,-st.rack);M.th=0;const r=at(0,st.rack);M.th=save;
+ if(l&&r){const dL=l.del,dR=-r.del;const i=Math.max(Math.abs(dL),Math.abs(dR)),o=Math.min(Math.abs(dL),Math.abs(dR));const T=2*M.h.wc[1];const oi=i>0.3?Math.atan(1/(1/Math.tan(i*D)+T/S.L))/D:0;ack={dL,dR,oi,pct:i-oi>0.05?(i-o)/(i-oi)*100:NaN}}else ack=null;
+ const sN=stats(curveNow);err=curveNow.some(p=>!Number.isFinite(p.dt))?'這組硬點在部分行程無解：拉桿或 A 臂長度連不起來，請檢查座標。':'';
+ $('oMax').textContent=f1(sN.mx,3)+'°';$('oSlp').textContent=sg(sN.slope,2)+' °/m';
+ $('cToe').textContent=`±25 mm 內最大 ${f1(sN.mx,3)}°，中心斜率 ${sg(sN.slope,2)} °/m（約 ${sg(sN.slope*0.025,3)}° 每 25 mm）。FSAE 常見目標是整個行程內小於約 0.1°，實際門檻看車隊的駕駛回饋。`;
+ const cc=curveNow.filter(p=>Number.isFinite(p.cam));if(cc.length){const a=curveNow.find(p=>p.tr===-25),b=curveNow.find(p=>p.tr===25);$('cCam').textContent=`靜態 ${sg(S.cam,1)}°，壓縮 25 mm 到 ${sg(b.cam,2)}°，伸長 25 mm 到 ${sg(a.cam,2)}°，平均 camber gain ${f1((b.cam-a.cam)/50*25.4,2)}°/in。`}
+ $('csv').value='travel_mm,toe_change_deg,camber_deg,steer_deg,KPI_deg,caster_deg,scrub_mm,trail_mm\n'+curveNow.map(p=>p.r?[p.tr,p.dt.toFixed(4),p.cam.toFixed(4),p.r.del.toFixed(4),p.r.kpi.toFixed(3),p.r.cas.toFixed(3),p.r.scr.toFixed(2),p.r.trl.toFixed(2)].join(','):`${p.tr},,,,,,,`).join('\n');
+ dirty=true;drawToe();drawCam();drawAck();designResults()}
+
+/* ---------- design UI ---------- */
+for(const g of ['dfWheel','dfSusp','dfSteer'])$(g).innerHTML=DF.filter(f=>f.g===g).map(f=>`<div class="df"><label for="d_${f.k}">${f.n} <u>${f.u}</u></label><input type="number" id="d_${f.k}" step="${f.st}">${f.h?`<small>${f.h}</small>`:''}</div>`).join('');
+function fillD(){for(const f of DF)$('d_'+f.k).value=DS[f.k]}
+function applyD(){for(const f of DF){const v=$('d_'+f.k).value;if(v===''||!Number.isFinite(+v))return;DS[f.k]=+v}
+ const o=gen(DS);S.hp=o.hp;S.R=o.R;S.cam=o.cam;S.toe=o.toe;S.L=o.L;manual=false;$('dMsg').className='msg';$('dMsg').textContent='';setStroke();syncHp();recompute()}
+$('design').addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('d_'))applyD()});
+function setStroke(){const m=Math.max(1,DS.stroke);const r=$('dySRack');r.min=-m;r.max=m;if(Math.abs(st.rack)>m){st.rack=Math.sign(st.rack)*m;r.value=st.rack}}
+$('dTH12').onclick=()=>{Object.assign(DS,{rk:380,rx:-80,arm:80,ang:25,stroke:33,pd:25,L:1535});fillD();applyD();$('dMsg').className='msg';$('dMsg').textContent='已套用 TH12_ST_geo_v3 的 D2 = 380、D3 = 80、D4 = 25°、D5 = 80（前軸後）、行程 ±33、節徑 25、軸距 1535。懸吊與齒條高度仍是範例值。'};
+$('dBack').onclick=()=>{back();fillD();manual=false;$('dMsg').className='msg';$('dMsg').textContent='已依目前硬點反推設計參數。'};
+$('dDef').onclick=()=>{DS={...DDEF};fillD();applyD();$('dMsg').textContent='已回到範例參數。'};
+function designResults(){const save=M.th;M.th=0;const z=at(0,0);M.th=save;const rows=[];const cmp=(n,a,b,u,d)=>{const bad=Number.isFinite(a)&&Math.abs(a-b)>(u==='°'?0.05:0.5);rows.push(`<tr><td>${n}</td><td>${manual?'—':sg(a,d)+' '+u}</td><td${bad&&!manual?' class="bad"':''}>${sg(b,d)} ${u}</td></tr>`)};
+ if(z){cmp('KPI',DS.kpi,z.kpi,'°',2);cmp('caster',DS.cas,z.cas,'°',2);cmp('scrub radius',DS.scr,z.scr,'mm',1);cmp('機械拖曳距',DS.trl,z.trl,'mm',1);cmp('camber',DS.cam,z.cam,'°',2);cmp('toe（單輪）',DS.toe,z.toe,'°',2)}
+ const T=M.h;rows.push(`<tr><td>拉桿長</td><td>—</td><td>${f1(M.Ltr,1)} mm</td></tr>`);if(z){const g=z.ip[1];rows.push(`<tr><td>主銷距（地面）</td><td>—</td><td>${f1(2*g,1)} mm</td></tr>`)}
+ const c=curve0.length?stats(curve0):null;if(c)rows.push(`<tr><td>bump steer ±25 mm</td><td>—</td><td>${f1(c.mx,3)}°</td></tr>`);
+ $('dRes').innerHTML=rows.join('');
+ const sk=DS.stroke;M.th=0;const l=at(0,-sk);M.th=0;const r=at(0,sk);M.th=save;let lk='';
+ const sw=sk/(Math.PI*DS.pd)*360;
+ if(l&&r&&z){const dL=l.del-z.del,dR=z.del-r.del;const i=Math.max(Math.abs(dL),Math.abs(dR)),o=Math.min(Math.abs(dL),Math.abs(dR));const Tk=2*T.wc[1];const oi=Math.atan(1/(1/Math.tan(i*D)+Tk/S.L))/D;const pct=(i-o)/(i-oi)*100;const Rt=S.L/Math.sin(o*D);
+  lk=[['方向盤轉角',f1(sw,0)+'°'],['內輪轉角',f1(i,2)+'°'],['外輪轉角',f1(o,2)+'°'],['100% 阿克曼外輪',f1(oi,2)+'°'],['阿克曼',f1(pct,0)+'%'],['平均轉向比',f1(sw/((i+o)/2),2)+' : 1'],['外前輪迴轉半徑',f1(Rt/1000,2)+' m'],['車外緣迴轉直徑（約）',f1((2*Rt+180)/1000,2)+' m']].map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('');
+  $('dNote').textContent='轉角由 3D 連桿實解，扣掉靜態 toe。迴轉半徑用 軸距 ÷ sin(外輪角) 估算，忽略側滑角與 scrub；FSAE 規則的迴轉要求請以當年規則為準。'}
+ else{lk=`<tr><td class="bad">齒條打到 ±${f1(sk,1)} mm 時連桿無解：轉向臂太短或行程太大，拉桿會翻過死點。請縮短行程或加長轉向臂。</td></tr>`;$('dNote').textContent=''}
+ $('dLock').innerHTML=lk}
+
+/* ---------- UI sync ---------- */
+function syncHp(){const h=S.hp;$('hpBody').innerHTML=Object.keys(NAMES).map(k=>`<tr><td>${NAMES[k]}</td>${[0,1,2].map(i=>`<td><input type="number" step="0.5" id="hp_${k}_${i}" value="${h[k][i]}" aria-label="${NAMES[k]} ${'xyz'[i]}"></td>`).join('')}</tr>`).join('');
+ $('pR').value=S.R;$('pC').value=S.cam;$('pL').value=S.L;$('hTz').value=h.tri[2];$('hTy').value=h.tri[1];$('hOz').value=h.tro[2];labels();$('json').value=JSON.stringify(S.hp)}
+function labels(){$('vTz').textContent=f1(S.hp.tri[2],1)+' mm';$('vTy').textContent=f1(S.hp.tri[1],1)+' mm';$('vOz').textContent=f1(S.hp.tro[2],1)+' mm';$('vV').textContent=$('sV').value+' km/h';$('vMag').textContent='×'+$('sMag').value}
+$('hpBody').addEventListener('input',e=>{const m=e.target.id.match(/^hp_(\w+)_(\d)$/);if(!m||e.target.value==='')return;S.hp[m[1]][+m[2]]=+e.target.value;markManual();$('hTz').value=S.hp.tri[2];$('hTy').value=S.hp.tri[1];$('hOz').value=S.hp.tro[2];labels();$('json').value=JSON.stringify(S.hp);recompute()});
+for(const [id,k] of [['pR','R'],['pC','cam'],['pL','L']])$(id).addEventListener('input',e=>{if(e.target.value==='')return;S[k]=+e.target.value;DS[k]=S[k];$('d_'+k).value=S[k];recompute()});
+const hpSlide=(id,key,i)=>$(id).addEventListener('input',e=>{S.hp[key][i]=+e.target.value;markManual();const inp=$(`hp_${key}_${i}`);if(inp)inp.value=e.target.value;labels();$('json').value=JSON.stringify(S.hp);$('msg').textContent='';recompute()});
+hpSlide('hTz','tri',2);hpSlide('hTy','tri',1);hpSlide('hOz','tro',2);
+$('sMag').addEventListener('input',()=>{labels();dirty=true});$('sV').addEventListener('input',labels);
+$('dySTr').addEventListener('input',e=>{if(st.playRoad)toggleRoad();st.tr=+e.target.value;dirty=true});
+$('dySRack').addEventListener('input',e=>{if(st.playSteer)toggleSteer();st.rack=+e.target.value;recompute()});
+$('sRoad').addEventListener('change',()=>{st.hist=[];dirty=true});
+function toggleRoad(){st.playRoad=!st.playRoad;$('bRoad').classList.toggle('on',st.playRoad);$('bRoad').textContent=st.playRoad?'暫停路面':'播放路面';if(st.playRoad)st.hist=[];dirty=true}
+function toggleSteer(){st.playSteer=!st.playSteer;$('bSteer').classList.toggle('on',st.playSteer);$('bSteer').textContent=st.playSteer?'停止方向盤':'方向盤擺動'}
+$('bRoad').onclick=toggleRoad;$('bSteer').onclick=toggleSteer;
+$('dyBReset').onclick=()=>{S=JSON.parse(JSON.stringify(EX));DS={...DDEF};fillD();manual=false;setStroke();syncHp();$('msg').className='msg';$('msg').textContent='已回到範例硬點。';recompute()};
+$('bOpt').onclick=()=>{const tri=S.hp.tri;const before=cost();let best=[tri[1],tri[2]],bc=before;const tryP=(y,z)=>{tri[1]=y;tri[2]=z;build();const c=cost();if(c<bc){bc=c;best=[y,z]}};
+ for(let st2 of [[40,4],[5,0.5],[0.6,0.05]]){const [c1,c2]=best;for(let dy=-st2[0];dy<=st2[0]+1e-9;dy+=st2[1])for(let dz=-st2[0];dz<=st2[0]+1e-9;dz+=st2[1])tryP(c1+dy,c2+dz)}
+ tri[1]=+best[0].toFixed(2);tri[2]=+best[1].toFixed(2);DS.rk=+(2*tri[1]).toFixed(2);DS.rz=tri[2];fillD();syncHp();$('msg').className='msg';$('msg').textContent=`內點移到 y ${f1(tri[1],1)}、z ${f1(tri[2],1)} mm：±25 mm 內最大 toe 從 ${f1(before,3)}° 降到 ${f1(bc,3)}°（齒條置中時）。`;recompute()};
+$('bJson').onclick=()=>{try{const o=JSON.parse($('json').value);for(const k of Object.keys(NAMES))if(!Array.isArray(o[k])||o[k].length!==3||o[k].some(v=>!Number.isFinite(+v)))throw new Error(k);for(const k of Object.keys(NAMES))S.hp[k]=o[k].map(Number);syncHp();back();fillD();$('msg').className='msg';$('msg').textContent='已套用 JSON 硬點。';recompute()}catch(e){$('msg').className='msg err';$('msg').textContent=`JSON 格式不對${e.message in NAMES?`：缺少或錯誤的點「${NAMES[e.message]}」`:''}，需要 9 個點，每點 [x, y, z]。`}};
+$('csv').addEventListener('focus',e=>e.target.select());
+document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.views button').forEach(x=>x.classList.toggle('on',x===b));[st.yaw,st.pitch]=VIEWS[b.dataset.v];dirty=true});
+{const v=$('view');let drag=null;v.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=[e.clientX,e.clientY,st.yaw,st.pitch];v.setPointerCapture(e.pointerId);v.classList.add('drag')});
+ v.addEventListener('pointermove',e=>{if(!drag)return;st.yaw=drag[2]-(e.clientX-drag[0])*0.4;st.pitch=Math.max(-10,Math.min(89.5,drag[3]+(e.clientY-drag[1])*0.3));document.querySelectorAll('.views button').forEach(x=>x.classList.remove('on'));dirty=true});
+ const end=()=>{drag=null;v.classList.remove('drag')};v.addEventListener('pointerup',end);v.addEventListener('pointercancel',end)}
+
+/* ---------- loop ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce){toggleRoad();st.tr=0}
+let last=performance.now();
+function frame(now){if(document.getElementById('pg-dyn').hidden){last=now;requestAnimationFrame(frame);return}const dt=Math.min(0.05,(now-last)/1000);last=now;const slow=+$('sSlow').value;
+ if(st.playRoad){st.pos+=(+$('sV').value/3.6)*dt*slow;st.tr=road(st.pos);$('dySTr').value=st.tr;dirty=true}
+ if(st.playSteer){st.t+=dt*slow*2.5;st.rack=+(0.8*DS.stroke*Math.sin(2*Math.PI*st.t/4)).toFixed(2);$('dySRack').value=st.rack;if(Math.abs(st.rack-lastRack)>0.3)recompute();dirty=true}
+ if(dirty&&M){const save=M.th;M.th=0;cz=at(0,-st.rack);M.th=save;cur=at(st.tr,-st.rack);
+  if(cur&&cz){if(st.playRoad){st.hist.push({pos:st.pos,tr:st.tr,dt:cur.toe-cz.toe,dc:cur.cam-cz.cam});while(st.hist.length&&st.pos-st.hist[0].pos>4.2)st.hist.shift()}
+   $('dyOToe').textContent=sg(cur.toe-cz.toe,3)+'°';$('oTr').textContent=sg(st.tr,1)+' mm';$('dyOCam').textContent=sg(cur.cam,2)+'°';$('oDel').textContent=Math.abs(cur.del)<0.005?'0.00°':`${f1(Math.abs(cur.del),2)}° ${cur.del>0?'左':'右'}`;$('dyOAck').textContent=ack&&Number.isFinite(ack.pct)?f1(ack.pct,0)+'%':'—';
+   $('oKpi').textContent=f1(cur.kpi,2)+'°';$('oCas').textContent=f1(cur.cas,2)+'°';$('oScr').textContent=sg(cur.scr,1)+' mm';$('oTrl').textContent=sg(cur.trl,1)+' mm';
+   $('dyVTr').textContent=sg(st.tr,1)+' mm';$('dyVRack').textContent=sg(st.rack,1)+' mm';
+   if(!err&&$('msg').classList.contains('err'))$('msg').className='msg';if(err){$('msg').className='msg err';$('msg').textContent=err}}
+  else{$('msg').className='msg err';$('msg').textContent='這個行程或齒條位置無解：拉桿或 A 臂長度連不起來。'}
+  draw3d();drawStrip();drawToe();drawCam();drawFv();dirty=false}
+ requestAnimationFrame(frame)}
+fillD();setStroke();syncHp();recompute();
+const ro=new ResizeObserver(()=>{dirty=true;drawAck()});for(const id of ['view','strip','gToe','gCam','gFv','gAck'])ro.observe($(id));
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
